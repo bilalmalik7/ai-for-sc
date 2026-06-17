@@ -1,0 +1,13 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      # apply formatting
+      - id: ruff-format
+        stages: [pre-commit]
+
+      # only feedback linting
+      - id: ruff
+        name: ruff (feedback only)
+        args: ["--exit-zero"]
+        stages: [pre-commit]

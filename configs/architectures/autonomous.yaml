@@ -1,0 +1,6 @@
+name: autonomous
+description: >
+  Single autonomous agent that discovers the task and world by itself, using
+  token-light tools and observation-based wait timing. No hard-coded plan.
+
+root_agent: dw_autonomous.yaml

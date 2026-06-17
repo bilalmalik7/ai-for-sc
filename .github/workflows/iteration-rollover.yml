@@ -1,0 +1,175 @@
+name: Move Unfinished Issues to Current Iteration
+
+on:
+  schedule:
+    # Runs every Friday at 00:00 CET — adjust to your sprint end time & timezone
+    - cron: '0 23 * * 4'
+  workflow_dispatch: # Also allows manual runs from the Actions tab
+
+env:
+  PROJECT_NUMBER: '2'      # ← Your project number (visible in the project URL)
+  DONE_STATUS_NAME: 'Done' # ← Must match your status option name exactly
+
+jobs:
+  rollover:
+    name: Rollover unfinished items from past iterations to current
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rollover items
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_PAT }}
+          script: |
+            const username       = context.repo.owner;
+            const projectNumber  = parseInt(process.env.PROJECT_NUMBER);
+            const doneStatusName = process.env.DONE_STATUS_NAME;
+ 
+            // ── 1. Fetch project metadata (fields, iterations, status options) ──
+            const projectData = await github.graphql(`
+              query($login: String!, $number: Int!) {
+                user(login: $login) {
+                  projectV2(number: $number) {
+                    id
+                    fields(first: 30) {
+                      nodes {
+                        ... on ProjectV2SingleSelectField {
+                          id name
+                          options { id name }
+                        }
+                        ... on ProjectV2IterationField {
+                          id name
+                          configuration {
+                            iterations { id title startDate duration }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `, { login: username, number: projectNumber });
+ 
+            const project   = projectData.user.projectV2;
+            const projectId = project.id;
+            const fields    = project.fields.nodes;
+ 
+            // ── 2. Resolve the Iteration field and Status field ────────────────
+            const iterationField = fields.find(f => f.configuration?.iterations);
+            const statusField    = fields.find(f => f.options && f.name === 'Status');
+ 
+            if (!iterationField) throw new Error('No Iteration field found in this project.');
+            if (!statusField)    throw new Error('No "Status" single-select field found.');
+ 
+            const doneOption = statusField.options.find(
+              o => o.name.toLowerCase() === doneStatusName.toLowerCase()
+            );
+            if (!doneOption) throw new Error(`Status option "${doneStatusName}" not found.`);
+ 
+            // ── 3. Identify past iterations and the current iteration ──────────
+            const today = new Date();
+            today.setUTCHours(0, 0, 0, 0);
+ 
+            const iterations = iterationField.configuration.iterations
+              .map(it => {
+                const start = new Date(it.startDate);
+                const end   = new Date(start);
+                end.setDate(end.getDate() + it.duration);
+                return { ...it, start, end };
+              })
+              .sort((a, b) => a.start - b.start);
+ 
+            const currentIteration = iterations.find(
+              it => it.start <= today && today < it.end
+            );
+            const pastIterations = iterations.filter(it => it.end <= today);
+ 
+            if (!currentIteration)
+              throw new Error('No active iteration found for today. Is one currently open?');
+            if (pastIterations.length === 0) {
+              core.info('No past iterations found — nothing to do.');
+              return;
+            }
+ 
+            const pastIterationIds = new Set(pastIterations.map(it => it.id));
+            core.info(`Past iterations: ${pastIterations.map(it => it.title).join(', ')}`);
+            core.info(`Current iteration: "${currentIteration.title}"`);
+ 
+            // ── 4. Fetch all project items with pagination ─────────────────────
+            let allItems = [];
+            let cursor   = null;
+ 
+            do {
+              const page = await github.graphql(`
+                query($projectId: ID!, $cursor: String) {
+                  node(id: $projectId) {
+                    ... on ProjectV2 {
+                      items(first: 100, after: $cursor) {
+                        pageInfo { hasNextPage endCursor }
+                        nodes {
+                          id
+                          fieldValues(first: 20) {
+                            nodes {
+                              ... on ProjectV2ItemFieldIterationValue {
+                                iterationId
+                                field { ... on ProjectV2IterationField { id } }
+                              }
+                              ... on ProjectV2ItemFieldSingleSelectValue {
+                                optionId
+                                field { ... on ProjectV2SingleSelectField { id } }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              `, { projectId, cursor });
+ 
+              const { nodes, pageInfo } = page.node.items;
+              allItems = allItems.concat(nodes);
+              cursor   = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+            } while (cursor);
+ 
+            core.info(`Total project items fetched: ${allItems.length}`);
+ 
+            // ── 5. Filter: past iteration AND not Done ─────────────────────────
+            const toMove = allItems.filter(item => {
+              const vals = item.fieldValues.nodes;
+ 
+              const iterVal   = vals.find(v => v.iterationId && v.field?.id === iterationField.id);
+              const statusVal = vals.find(v => v.optionId   && v.field?.id === statusField.id);
+ 
+              return iterVal && pastIterationIds.has(iterVal.iterationId)
+                  && statusVal?.optionId !== doneOption.id;
+            });
+ 
+            core.info(`Items to move: ${toMove.length}`);
+            if (toMove.length === 0) {
+              core.info('Nothing to do — no unfinished items in past iterations. 🎉');
+              return;
+            }
+ 
+            // ── 6. Move each item to the current iteration ─────────────────────
+            for (const item of toMove) {
+              await github.graphql(`
+                mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $iterationId: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId:   $projectId
+                    itemId:      $itemId
+                    fieldId:     $fieldId
+                    value: { iterationId: $iterationId }
+                  }) {
+                    projectV2Item { id }
+                  }
+                }
+              `, {
+                projectId,
+                itemId:      item.id,
+                fieldId:     iterationField.id,
+                iterationId: currentIteration.id,
+              });
+              core.info(`  ↳ Moved item ${item.id}`);
+            }
+ 
+            core.info(`✅ Moved ${toMove.length} item(s) to "${currentIteration.title}".`);

@@ -1,0 +1,29 @@
+# All project dependencies
+google-adk>=1.0.0
+python-dotenv>=1.0.0
+supabase>=2.0.0
+discoveryworld @ git+https://github.com/allenai/discoveryworld.git@fd591323920be0d3786ef350955de1945aa571e5
+
+# Development
+pytest
+
+#DW test dependencies
+#pygame
+pathfinding
+psutil
+#openai
+numpy
+termcolor
+tiktoken
+matplotlib
+git+https://github.com/allenai/recoma.git@b262ab5476841551c5d6874e8ddecef78c71a072
+
+# Clingo test dependencies
+clingo>=5.6
+discoveryworld>=0.0.2
+neo4j>=5.0
+
+#dashboard dependencies
+flask 
+markdown2 
+pyyaml

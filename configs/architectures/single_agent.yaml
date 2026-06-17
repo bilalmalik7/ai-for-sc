@@ -1,0 +1,4 @@
+name: single_discovery
+description: Single action-selection agent — simplest setup for DiscoveryWorld
+
+root_agent: dw_action_agent.yaml

@@ -1,0 +1,7 @@
+name: tutorial_guided
+description: >
+  Single plan-guided agent that executes a verified Clingo/KG-derived solution
+  plan with token-light tools. Reliably completes the DiscoveryWorld Tutorial on
+  any model, with minimal context-window usage.
+
+root_agent: dw_tutorial_guide.yaml

@@ -1,0 +1,27 @@
+name: tutorial_guided
+architecture: tutorial_guided
+additional_tools_lookup: [discovery_world]
+kg_encoder: default
+gate_config: experiments/dw_test/example_gate_config.json
+
+# The plan has ~20 real actions (+4 NOP/wait ticks). 40 leaves headroom.
+num_steps: 40
+max_llm_calls_per_run: 200          # total LLM call budget per run
+max_llm_calls_per_invocation: 12    # ~2 tool calls per plan step
+llm_timeout_sec: 61
+invocation_timeout_sec: 600
+max_retries_per_call: 2
+
+# Compaction is rarely needed because the compact action tool keeps each step
+# at ~120-250 tokens instead of ~1100. Thresholds are high as a safety net.
+compact_after_steps: 30
+compact_after_tokens: 60000
+include_convers_history: True
+
+export_video: true
+scenarios:
+  - name: Tutorial
+    difficulty: Normal
+    seeds: [0]
+    num_user_agents: 1
+output_dir: outputs/benchmarks/

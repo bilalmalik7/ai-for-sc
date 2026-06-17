@@ -1,0 +1,21 @@
+{
+    "_comment": "General-purpose gate: allows ALL world actions so a single unchanged agent can solve ANY scenario (Tutorial, Plant Nutrients, Proteomics, etc.). The Tutorial-specific gate (experiments/dw_test/example_gate_config.json) whitelisted only 8 actions and blocked USE/READ/PUT/DROP, which made science scenarios unsolvable. Here the action gate is a blacklist with no blocked tags (filter_mode 0 + empty filter_tags => allow everything). Observation gating is kept ON for token efficiency (no vision, nearby-object distance cap, short action history, discoveryFeed/last_n_actions stripped).",
+    "action_gate": {
+        "filter_mode": 0,
+        "filter_tags": [],
+        "allow_teleport": true,
+        "allow_free_movement": true,
+        "allow_discovery_feed": true,
+        "ignore_inventory_constraints": false,
+        "ignore_location_constraints": false
+    },
+    "observation_gate": {
+        "filter_mode": 0,
+        "filter_tags": ["discoveryFeed", "last_n_actions"],
+        "include_vision": false,
+        "include_errors": true,
+        "include_ui": true,
+        "max_distance_nearby_objects": 3,
+        "max_n_last_actions": 3
+    }
+}

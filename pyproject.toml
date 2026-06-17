@@ -1,0 +1,87 @@
+[project]
+name = "saged" # tmp compact package-name, to be renamed in the future
+description = "Scientific Agents for Graph-based Exploration and Discovery with KG centered reasoning. benchmark on discovery world"
+authors = []
+dynamic = ["version"]
+
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+
+dependencies = []
+
+[project.optional-dependencies]
+agents = [
+    "python-dotenv>=1.0.0",
+    "google-adk[extensions]>=1.0.0",
+]
+
+kg = [
+    "neo4j>=5.0",
+]
+
+dashboard = [
+    "flask>=3.0",
+    "markdown2>=2.5",
+    "pyyaml>=6.0",
+    "supabase>=2.0",
+]
+
+benchmark = [
+    "discoveryworld @ git+https://github.com/allenai/discoveryworld.git@fd591323920be0d3786ef350955de1945aa571e5"
+]
+
+all = [
+    # agents
+    "python-dotenv>=1.0.0",
+    "google-adk[extensions]>=1.0.0",
+    # KG
+    "neo4j>=5.0",
+    # benchmark
+    "discoveryworld @ git+https://github.com/allenai/discoveryworld.git@fd591323920be0d3786ef350955de1945aa571e5",
+    # dashboard
+    "flask>=3.0",
+    "markdown2>=2.5",
+    "pyyaml>=6.0",
+    "supabase>=2.0",
+]
+
+dev = [
+    "pre-commit>=3.0",
+    "ruff>=0.6",
+]
+
+test = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::UserWarning",
+]
+
+[build-system]
+requires = ["setuptools","setuptools_scm", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools_scm]
+
+# formatting
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    ".venv",
+    "build",
+    "dist",
+    "outputs",
+    "logs",
+]

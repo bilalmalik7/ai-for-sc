@@ -1,0 +1,6 @@
+name: planner_executor
+description: Planner decides strategy, executor performs actions — simple two-agent team
+
+root_agent: planner_agent.yaml
+sub_agents:
+  - executor_agent.yaml

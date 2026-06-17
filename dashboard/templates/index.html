@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiscoveryWorld Benchmark Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it@13.0.1/dist/markdown-it.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Google Sans', sans-serif;
+            background-color: #05070a;
+            color: #e5e7eb;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        header {
+            background: #0a0d12;
+            border-bottom: 1px solid #1a2030;
+            padding: 0 24px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 28px; height: 28px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: white;
+        }
+        .logo-text { font-size: 15px; font-weight: 600; color: #f1f5f9; }
+        .logo-text span { color: #94a3b8; font-weight: 400; }
+        nav { display: flex; gap: 4px; }
+        nav button {
+            background: none; border: none;
+            color: #64748b; font-size: 13px; font-weight: 500;
+            padding: 6px 14px; border-radius: 6px;
+            cursor: pointer; transition: all 0.15s;
+        }
+        nav button:hover { color: #94a3b8; background: #111827; }
+        nav button.active { color: #3b82f6; background: #1e293b; }
+        main { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+        .tab-pane { display: none; flex: 1; overflow: hidden; min-width: 0; }
+        .tab-pane.active { display: flex; }
+        .card {
+            background: #0d1117;
+            border: 1px solid #1e2d3d;
+            border-radius: 10px;
+        }
+        .card-header {
+            padding: 12px 18px;
+            border-bottom: 1px solid #1e2d3d;
+            display: flex; align-items: center;
+            font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: #64748b;
+        }
+        .form-label {
+            display: block;
+            font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.1em;
+            color: #475569; margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            background: #070a0e;
+            border: 1px solid #1e2d3d;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 13px; color: #e2e8f0;
+            outline: none; transition: border-color 0.15s;
+            -webkit-appearance: none;
+        }
+        .form-control:focus { border-color: #3b82f6; }
+        select.form-control {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-color: #070a0e;
+            padding-right: 28px;
+        }
+        #console {
+            flex: 1; overflow-y: auto;
+            padding: 14px 16px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 11px; line-height: 1.7;
+            color: #94a3b8;
+            background: #040507;
+        }
+        .line-info    { color: #64748b; }
+        .line-success { color: #22c55e; }
+        .line-error   { color: #ef4444; }
+        .line-system  { color: #3b82f6; font-style: italic; }
+        .line-step    { color: #38bdf8; font-weight: 600; }
+        .status-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            display: inline-block; margin-right: 6px;
+        }
+        .status-idle    { background: #334155; }
+        .status-running { background: #22c55e; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+        #analytics-table { border-collapse: collapse; font-size: 11.5px; white-space: nowrap; }
+        #analytics-table thead th {
+            background: #0a0d12; color: #475569;
+            font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 10px 12px; border-bottom: 1px solid #1e2d3d;
+            white-space: nowrap; position: sticky; top: 0; z-index: 1;
+        }
+        #analytics-table thead th[title] { cursor: help; }
+        #analytics-table tbody tr { border-bottom: 1px solid #111827; transition: background 0.1s; }
+        #analytics-table tbody tr:hover { background: #0f1822; }
+        #analytics-table tbody td { padding: 8px 12px; color: #cbd5e1; white-space: nowrap; }
+        #analytics-table tbody td.num { text-align: right; color: #64748b; }
+        #analytics-table tbody td a { color: #3b82f6; text-decoration: none; font-weight: 700; }
+        #analytics-table tbody td a:hover { text-decoration: underline; }
+        .check-yes { color: #22c55e; }
+        .check-no  { color: #1f2937; }
+        #report-list { overflow-y: auto; }
+        .report-item {
+            padding: 9px 14px; font-size: 12px; color: #64748b;
+            cursor: pointer; border-bottom: 1px solid #0f1522;
+            transition: all 0.1s; display: flex; align-items: center; gap: 8px;
+        }
+        .report-item:hover { background: #0f1522; color: #94a3b8; }
+        .report-item.selected { background: #1e293b; color: #3b82f6; }
+        .report-num {
+            min-width: 22px; height: 18px;
+            background: #1e293b; color: #3b82f6;
+            border-radius: 3px; font-size: 10px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .report-item.selected .report-num { background: #3b82f6; color: white; }
+        .report-badge {
+            font-size: 9px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; padding: 1px 6px; border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .report-badge.local  { background: #1e293b; color: #64748b; }
+        .report-badge.shared { background: #14342b; color: #34d399; }
+        .report-del {
+            margin-left: auto; flex-shrink: 0; color: #334155;
+            background: none; border: none; cursor: pointer; padding: 2px 4px;
+            font-size: 11px; opacity: 0; transition: opacity 0.1s, color 0.1s;
+        }
+        .report-item:hover .report-del { opacity: 1; }
+        .report-del:hover { color: #ef4444; }
+        #report-content {
+            flex: 1; overflow-y: auto; padding: 24px 32px;
+            color: #cbd5e1; font-size: 14px; line-height: 1.8;
+        }
+        #report-content h1 { font-size: 1.5rem; font-weight: 700; color: #60a5fa; margin: 0 0 0.5rem; }
+        #report-content h2 { font-size: 1.15rem; font-weight: 600; color: #93c5fd; margin: 1.5rem 0 0.6rem; border-bottom: 1px solid #1e2d3d; padding-bottom: 4px; }
+        #report-content h3 { font-size: 1rem; font-weight: 600; color: #7dd3fc; margin: 1.2rem 0 0.4rem; }
+        #report-content table { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 13px; }
+        #report-content th { background: #0f1522; color: #94a3b8; padding: 7px 12px; text-align: left; border: 1px solid #1e2d3d; }
+        #report-content td { padding: 6px 12px; border: 1px solid #1a2030; color: #cbd5e1; }
+        #report-content tr:nth-child(even) td { background: #080b10; }
+        #report-content img { border-radius: 6px; border: 1px solid #1e2d3d; margin: 0.75rem 0; max-width: 100%; display: block; }
+        #report-content pre { background: #040507; border: 1px solid #1e2d3d; border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 11px; }
+        #report-content code { font-family: 'SF Mono','Fira Code',monospace; font-size: 12px; color: #7dd3fc; }
+        #report-content blockquote { border-left: 3px solid #1e40af; margin: 0.5rem 0; padding: 4px 14px; color: #64748b; font-style: italic; }
+        #report-content hr { border: none; border-top: 1px solid #1e2d3d; margin: 1.2rem 0; }
+        #report-content p { margin: 0.4rem 0; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 14px; border-radius: 6px;
+            font-size: 12px; font-weight: 600;
+            border: none; cursor: pointer; transition: all 0.15s;
+        }
+        .btn-primary { background: #1d4ed8; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-secondary { background: #1e293b; color: #94a3b8; border: 1px solid #1e2d3d; }
+        .btn-secondary:hover { background: #253044; color: #e2e8f0; }
+        .btn-run {
+            width: 100%; justify-content: center; padding: 11px;
+            font-size: 13px; background: #1d4ed8; color: white;
+            border-radius: 8px; border: none; cursor: pointer;
+            transition: background 0.15s; display: flex; align-items: center; gap: 8px;
+        }
+        .btn-run:hover { background: #2563eb; }
+        .btn-stop {
+            width: 100%; justify-content: center; padding: 11px;
+            font-size: 13px; background: #7f1d1d; color: #fca5a5;
+            border-radius: 8px; border: none; cursor: pointer;
+            transition: background 0.15s; display: none; align-items: center; gap: 8px;
+        }
+        .btn-stop:hover { background: #991b1b; }
+        .placeholder { color: #334155; text-align: center; padding: 60px 20px; font-size: 13px; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        /* Analytics filters */
+        #analytics-filters {
+            display: flex; gap: 8px; padding: 10px 20px;
+            border-bottom: 1px solid #1e2d3d; flex-wrap: wrap; align-items: center;
+            background: #080b10;
+        }
+        #analytics-filters .filter-input {
+            background: #070a0e; border: 1px solid #1e2d3d; border-radius: 6px;
+            padding: 5px 10px; font-size: 12px; color: #e2e8f0; outline: none;
+            min-width: 120px;
+        }
+        #analytics-filters .filter-input:focus { border-color: #3b82f6; }
+        #analytics-filters .filter-label { font-size: 11px; color: #475569; margin-right: 4px; }
+
+        /* Sortable headers */
+        #analytics-table thead th.sortable {
+            cursor: pointer; user-select: none;
+        }
+        #analytics-table thead th.sortable:hover { color: #94a3b8; }
+        #analytics-table thead th .sort-indicator {
+            display: inline-block; margin-left: 4px; font-size: 9px; color: #64748b;
+        }
+        #analytics-table thead th.sort-asc .sort-indicator::after { content: '▲'; color: #3b82f6; }
+        #analytics-table thead th.sort-desc .sort-indicator::after { content: '▼'; color: #3b82f6; }
+
+        /* Delete button */
+        .delete-btn {
+            background: transparent; border: none; color: #64748b;
+            cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px;
+            transition: all 0.15s;
+        }
+        .delete-btn:hover { color: #ef4444; background: #1f1515; }
+
+        /* Context trace button */
+        .ctx-btn {
+            background: transparent; border: none; color: #334155;
+            cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px;
+            transition: all 0.15s;
+        }
+        .ctx-btn:hover { color: #38bdf8; background: #0f1f30; }
+        .ctx-btn.has-trace { color: #3b82f6; }
+
+        /* Context trace modal overrides */
+        #ctx-modal .modal-box {
+            max-width: 820px; width: 95%; padding: 0; overflow: hidden;
+        }
+        #ctx-modal-header {
+            padding: 14px 20px; border-bottom: 1px solid #1e2d3d;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #0a0d12;
+        }
+        #ctx-modal-header h3 { margin: 0; font-size: 14px; color: #e2e8f0; }
+        #ctx-modal-body { padding: 20px; overflow-y: auto; max-height: 72vh; }
+        .ctx-stat-bar {
+            display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
+        }
+        .ctx-stat {
+            background: #0d1117; border: 1px solid #1e2d3d; border-radius: 8px;
+            padding: 10px 16px; flex: 1; min-width: 100px;
+        }
+        .ctx-stat .val { font-size: 18px; font-weight: 700; color: #e2e8f0; }
+        .ctx-stat .lbl { font-size: 10px; color: #475569; text-transform: uppercase;
+                         letter-spacing: 0.08em; margin-top: 2px; }
+        .ctx-notice {
+            font-size: 11px; color: #475569; font-style: italic; margin-bottom: 12px;
+        }
+        .ctx-compaction-legend {
+            display: flex; align-items: center; gap: 6px; font-size: 11px;
+            color: #eab308; margin-top: 8px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7); z-index: 100;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #0f1522; border: 1px solid #1e2d3d; border-radius: 8px;
+            padding: 24px; max-width: 420px; width: 90%;
+        }
+        .modal-box h3 { margin: 0 0 12px; font-size: 16px; color: #e2e8f0; }
+        .modal-box p { margin: 0 0 20px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+        .modal-box .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .modal-box .btn-danger {
+            background: #7f1d1d; color: #fca5a5; padding: 7px 14px;
+            border-radius: 6px; border: none; font-size: 12px; font-weight: 600;
+            cursor: pointer;
+        }
+        .modal-box .btn-danger:hover { background: #991b1b; }
+
+        /* Benchmark form options group */
+        .options-group {
+            border: 1px solid #1e2d3d;
+            border-radius: 6px;
+            padding: 12px;
+            background: #070a0e;
+        }
+        .options-group-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 10px;
+        }
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #94a3b8;
+            cursor: pointer;
+        }
+        .form-check input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        /* ── Stats bar ── */
+        .stats-bar {
+            display: flex; gap: 10px; padding: 8px 20px;
+            border-bottom: 1px solid #1e2d3d; background: #080b10;
+            flex-shrink: 0; flex-wrap: wrap; align-items: center;
+        }
+        .stat-chip {
+            background: #0d1117; border: 1px solid #1e2d3d; border-radius: 8px;
+            padding: 6px 14px; display: flex; flex-direction: column; min-width: 90px;
+        }
+        .stat-chip .sc-val { font-size: 15px; font-weight: 700; color: #e2e8f0; }
+        .stat-chip .sc-lbl { font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: .06em; margin-top: 1px; }
+
+        /* ── Heatmap ── */
+        .heatmap-wrap { padding: 20px; overflow: auto; }
+        .heatmap-table { border-collapse: collapse; }
+        .heatmap-table th { padding: 8px 12px; color: #475569; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; text-align: center; background: #0a0d12; border: 1px solid #1e2d3d; }
+        .heatmap-table th.row-th { text-align: left; }
+        .heatmap-table td { padding: 0; border: 1px solid #111827; min-width: 96px; }
+        .hm-cell { padding: 10px 12px; text-align: center; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: default; }
+        .hm-row-label { padding: 9px 14px; color: #cbd5e1; font-size: 12px; white-space: nowrap; background: #0a0d12; font-weight: 600; }
+
+        /* ── Personal best ── */
+        .pb-badge { display: inline-block; color: #f59e0b; font-size: 11px; margin-left: 3px; vertical-align: middle; }
+
+        /* ── Analytics sub-tabs ── */
+        .analytics-subtabs { display: flex; gap: 3px; }
+        .analytics-subtabs button { background: none; border: none; color: #64748b; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+        .analytics-subtabs button:hover { color: #94a3b8; background: #111827; }
+        .analytics-subtabs button.active { color: #3b82f6; background: #1e293b; }
+
+        /* ── Column toggle ── */
+        .col-toggle-wrap { position: relative; }
+        .col-toggle-dropdown {
+            position: absolute; right: 0; top: 34px; z-index: 200;
+            background: #0f1522; border: 1px solid #1e2d3d; border-radius: 8px;
+            padding: 10px 14px; min-width: 160px; display: none;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+        }
+        .col-toggle-dropdown.open { display: block; }
+        .col-toggle-dropdown label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; padding: 3px 0; cursor: pointer; user-select: none; }
+        .col-toggle-dropdown label:hover { color: #e2e8f0; }
+
+        /* ── Presets ── */
+        .preset-bar { display: flex; gap: 6px; align-items: center; }
+        .preset-bar select { flex: 1; font-size: 12px; }
+
+        /* Runner mode tabs */
+        .runner-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 12px 18px 0;
+            background: #0d1117;
+        }
+        .runner-mode-tab {
+            border: 1px solid #1e2d3d;
+            background: #070a0e;
+            color: #64748b;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .runner-mode-tab:hover { color: #94a3b8; background: #0f1522; }
+        .runner-mode-tab.active {
+            color: #dbeafe;
+            background: #1e293b;
+            border-color: #2563eb;
+        }
+        .runner-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+    <div class="logo">
+        <div class="logo-icon"><i class="fas fa-atom"></i></div>
+        <div class="logo-text">DiscoveryWorld <span>Benchmark Dashboard</span></div>
+    </div>
+    <nav>
+        <button id="nav-runner"    class="active" onclick="switchTab('runner')">Benchmark Runner</button>
+        <button id="nav-analytics"            onclick="switchTab('analytics')">Analytics</button>
+        <button id="nav-reports"              onclick="switchTab('reports')">Reports</button>
+    </nav>
+</header>
+
+<main>
+
+<!-- ================================================================
+     BENCHMARK RUNNER TAB
+================================================================= -->
+<div id="tab-runner" class="tab-pane active" style="padding:20px;gap:16px;">
+
+    <!-- Left: Form -->
+    <div style="width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+            <div class="card-header">
+                <i class="fas fa-plus-circle" style="color:#3b82f6;margin-right:8px"></i>
+                New Benchmark Run
+            </div>
+            <div class="runner-mode-tabs">
+                <button type="button" id="runner-mode-simple" class="runner-mode-tab active" onclick="setRunnerMode('simple')">
+                    Simple Script
+                </button>
+                <button type="button" id="runner-mode-adk" class="runner-mode-tab" onclick="setRunnerMode('adk')">
+                    ADK Config
+                </button>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;">
+
+                <div id="simple-runner-panel" class="runner-panel">
+                    <div>
+                        <label class="form-label">Python Script</label>
+                        <select id="simple-script" class="form-control" style="font-family:monospace;"></select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Scenario</label>
+                        <select id="simple-scenario" class="form-control">
+                            <option value="Tutorial">Tutorial</option>
+                            <option value="Proteomics">Proteomics</option>
+                            <option value="Combinatorial Chemistry">Combinatorial Chemistry</option>
+                            <option value="Archaeology Dating">Archaeology Dating</option>
+                            <option value="Plant Nutrients">Plant Nutrients</option>
+                            <option value="Reactor Lab">Reactor Lab</option>
+                            <option value="Lost in Translation">Lost in Translation</option>
+                            <option value="Space Sick">Space Sick</option>
+                            <option value="It's (not) Rocket Science!">It's (not) Rocket Science!</option>
+                        </select>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label class="form-label">Difficulty</label>
+                            <select id="simple-difficulty" class="form-control">
+                                <option value="Normal">Normal</option>
+                                <option value="Easy">Easy</option>
+                                <option value="Challenge">Challenge</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Seed</label>
+                            <input type="number" id="simple-seed" value="0" class="form-control">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Model</label>
+                        <select id="simple-model-select" class="form-control" style="font-family:monospace;">
+                            <option value="">-- select model --</option>
+                        </select>
+                        <input type="text" id="simple-model-custom" class="form-control" style="font-family:monospace; display:none; margin-top:8px;" placeholder="enter model name">
+                        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;font-size:12px;color:#64748b;">
+                            <input type="checkbox" id="simple-model-custom-check" onchange="toggleSimpleModelInput()" style="cursor:pointer;">
+                            Use custom model
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Max Steps</label>
+                        <input type="number" id="simple-num-steps" value="60" class="form-control">
+                    </div>
+                </div>
+
+                <div id="adk-config-panel" class="runner-panel" style="display:none;">
+
+                <div>
+                    <label class="form-label">Presets</label>
+                    <div class="preset-bar">
+                        <select id="preset-select" class="form-control" onchange="loadPreset()">
+                            <option value="">-- load preset --</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary" style="padding:7px 10px;white-space:nowrap;" onclick="savePreset()" title="Save current settings as preset"><i class="fas fa-save"></i></button>
+                        <button type="button" class="btn btn-secondary" style="padding:7px 10px;color:#ef4444;" onclick="deletePreset()" title="Delete selected preset"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label">Architecture</label>
+                    <select id="architecture" class="form-control" onchange="toggleAgentConfig()">
+                        <option value="">-- single agent --</option>
+                    </select>
+                </div>
+
+                <div id="agent-config-container">
+                    <label class="form-label">Agent Config</label>
+                    <select id="agent-config" class="form-control" onchange="updateModelDefault()"></select>
+                </div>
+
+                <div>
+                    <label class="form-label">Scenario</label>
+                    <select id="scenario" class="form-control">
+                        <option value="Tutorial">Tutorial</option>
+                        <option value="Proteomics">Proteomics</option>
+                        <option value="Combinatorial Chemistry">Combinatorial Chemistry</option>
+                        <option value="Archaeology Dating">Archaeology Dating</option>
+                        <option value="Plant Nutrients">Plant Nutrients</option>
+                        <option value="Reactor Lab">Reactor Lab</option>
+                        <option value="Lost in Translation">Lost in Translation</option>
+                        <option value="Space Sick">Space Sick</option>
+                        <option value="It's (not) Rocket Science!">It's (not) Rocket Science!</option>
+                    </select>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                        <label class="form-label">Difficulty</label>
+                        <select id="difficulty" class="form-control">
+                            <option value="Normal">Normal</option>
+                            <option value="Easy">Easy</option>
+                            <option value="Challenge">Challenge</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Seed</label>
+                        <input type="number" id="seed" value="0" class="form-control">
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                        <label class="form-label" style="margin-bottom:0;">Model</label>
+                        <span id="provider-badge" style="display:none;font-size:9px;font-weight:700;letter-spacing:0.1em;padding:2px 7px;border-radius:4px;"></span>
+                    </div>
+                    <select id="model-select" class="form-control" style="font-family:monospace;" onchange="updateProviderBadge()">
+                        <option value="" data-provider="">-- use agent default --</option>
+                    </select>
+                    <input type="text" id="model-custom" class="form-control" style="font-family:monospace; display:none; margin-top:8px;" placeholder="enter model name">
+                    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;font-size:12px;color:#64748b;">
+                        <input type="checkbox" id="model-custom-check" onchange="toggleModelInput()" style="cursor:pointer;">
+                        Use custom model
+                    </label>
+                </div>
+
+                <div>
+                    <label class="form-label">Max Steps</label>
+                    <input type="number" id="num-steps" value="60" class="form-control">
+                </div>
+
+                <div class="options-group">
+                    <div class="options-group-title">Options</div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                        <div>
+                            <label style="font-size:10px;color:#475569;margin-bottom:3px;display:block;">Compact after steps</label>
+                            <input type="text" id="compact-after-steps" value="" class="form-control" placeholder="e.g. 5" title="Compact after N steps" oninput="formatNumberInput(this)">
+                        </div>
+                        <div>
+                            <label style="font-size:10px;color:#475569;margin-bottom:3px;display:block;">Compact after tokens</label>
+                            <input type="text" id="compact-after-tokens" value="" class="form-control" placeholder="e.g. 200000" title="Compact after N tokens" oninput="formatNumberInput(this)">
+                        </div>
+                    </div>
+
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="use-gate-config">
+                        <span>Use observation gating</span>
+                    </label>
+
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="include-observation-json">
+                        <span>Include full observation JSON for each step in report</span>
+                    </label>
+
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="trace-context">
+                        <span>Record Context Windows</span>
+                    </label>
+
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="auto-teleport">
+                        <span>Automatize Teleportation</span>
+                    </label>
+
+                    <input type="text" id="run-note" value="" class="form-control" placeholder="Note (optional)" style="margin-top:4px;">
+                </div>
+
+                <div class="options-group">
+                    <div class="options-group-title">additional_tools_lookup</div>
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="toolset-discovery-world" checked disabled>
+                        <span>Discovery World (required)</span>
+                    </label>
+                    <label class="form-check" style="margin-bottom:8px;">
+                        <input type="checkbox" id="toolset-knowledge-graph" onchange="toggleKgOptions()">
+                        <span>Knowledge Graph (Neo4j)</span>
+                    </label>
+                    <div id="kg-options" style="display:none;margin-left:18px;margin-top:4px;">
+                        <label style="font-size:10px;color:#475569;margin-bottom:3px;display:block;">KG Encoder</label>
+                        <select id="kg-encoder" class="form-control" style="font-family:monospace;"></select>
+                        <input type="text" id="kg-encoder-custom" class="form-control" style="font-family:monospace; display:none; margin-top:6px;" placeholder="my_module:MyEncoder">
+                        <label class="form-check" style="margin-top:6px;font-size:12px;">
+                            <input type="checkbox" id="kg-auto-write" checked>
+                            <span>Auto-write observations/actions to KG</span>
+                        </label>
+                        <label class="form-check" style="margin-top:6px;font-size:12px;">
+                            <input type="checkbox" id="kg-keep-existing">
+                            <span>Keep existing knowledge graph data</span>
+                        </label>
+                        <div id="kg-status-panel" style="display:none;margin-top:12px;padding:12px;border:1px solid #1e2d3d;border-radius:8px;background:#05070f;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                                <div style="font-size:12px;color:#94a3b8;">Neo4j KG counts</div>
+                                <button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:11px;" onclick="refreshKgCounts()">Refresh</button>
+                            </div>
+                            <div id="kg-counts" style="margin-top:8px;font-size:13px;color:#e2e8f0;">Loading counts...</div>
+                        </div>
+                    </div>
+                </div>
+
+                </div>
+
+            </div>
+            <div style="padding:12px 18px;border-top:1px solid #1e2d3d;background:#0a0d12;flex-shrink:0;display:flex;gap:8px;">
+                <button class="btn-run" id="btn-run-script" onclick="runSimpleScript()" style="flex:1;">
+                    <i class="fas fa-play" style="font-size:10px"></i> Run Script
+                </button>
+                <button class="btn-run" id="btn-run" onclick="onRunClick()" style="flex:1;display:none;">
+                    <i class="fas fa-play" style="font-size:10px"></i> Run Benchmark
+                </button>
+                <button class="btn-stop" id="btn-pause" onclick="togglePause()" style="flex:1;display:none;background:#92580e;">
+                    <i class="fas fa-pause" style="font-size:10px"></i> Pause
+                </button>
+                <button class="btn-stop" id="btn-stop" onclick="stopBenchmark()" style="flex:1;display:none;">
+                    <i class="fas fa-stop" style="font-size:10px"></i> Stop
+                </button>
+            </div>
+            <div id="resume-row" style="padding:0 18px 12px;background:#0a0d12;flex-shrink:0;display:flex;gap:8px;align-items:center;">
+                <select id="resume-select" onchange="onResumeSelectChange()" style="flex:1;min-width:0;background:#0d1520;color:#cbd5e1;border:1px solid #1e2d3d;border-radius:6px;padding:6px 8px;font-size:11px;">
+                    <option value="">Resume an interrupted run…</option>
+                </select>
+                <button class="btn-stop" id="btn-delete-run" onclick="deleteSelectedRun()" title="Delete the selected interrupted run" disabled style="display:inline-flex;flex-shrink:0;background:#7f1d1d;color:#fee2e2;width:auto;padding:6px 12px;font-size:11px;opacity:0.45;">
+                    <i class="fas fa-trash" style="font-size:10px"></i> Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Console + Frame (top row) + Live Steps (bottom row) -->
+    <div style="flex:1;display:flex;flex-direction:column;gap:12px;overflow:hidden;min-width:0;">
+        <!-- Top row: Console + Frame side-by-side -->
+        <div style="flex:2;display:flex;flex-direction:row;gap:12px;overflow:hidden;min-height:0;">
+            <!-- Console: 2/3 -->
+            <div class="card" style="flex:2;display:flex;flex-direction:column;overflow:hidden;min-width:0;">
+                <div class="card-header" style="justify-content:space-between;">
+                    <div>
+                        <i class="fas fa-terminal" style="color:#475569;margin-right:8px"></i>
+                        Live Console Output
+                    </div>
+                    <div style="display:flex;align-items:center;font-size:11px;">
+                        <span class="status-dot status-idle" id="status-dot"></span>
+                        <span id="status-text" style="color:#475569;font-weight:700;letter-spacing:.06em;">IDLE</span>
+                    </div>
+                </div>
+                <div id="console">
+                    <div class="line-info">// Ready to run benchmarks...</div>
+                </div>
+            </div>
+
+            <!-- Live Frame Viewer: 1/3 -->
+            <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;">
+                <div class="card-header" style="justify-content:space-between;">
+                    <div>
+                        <i class="fas fa-image" style="color:#475569;margin-right:8px"></i>
+                        Live Frame
+                    </div>
+                    <div id="frame-step" style="font-size:11px;color:#64748b;">--</div>
+                </div>
+                <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#040507;overflow:hidden;position:relative;">
+                    <img id="live-frame" src="" alt="No frame yet" style="max-width:100%;max-height:100%;object-fit:contain;display:none;">
+                    <div id="frame-placeholder" class="placeholder" style="padding:20px;font-size:12px;">
+                        <i class="fas fa-image" style="font-size:24px;display:block;color:#1e293b;margin-bottom:8px;"></i>
+                        Frame will appear when benchmark starts
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom row: Live Steps (actions + model-provided explanations) -->
+        <div class="card" style="flex:1 1 200px;min-height:200px;display:flex;flex-direction:column;overflow:hidden;">
+            <div class="card-header" style="justify-content:space-between;">
+                <div>
+                    <i class="fas fa-shoe-prints" style="color:#475569;margin-right:8px"></i>
+                    Live Steps
+                </div>
+                <div id="live-steps-count" style="font-size:11px;color:#64748b;">0 steps</div>
+            </div>
+            <div id="live-steps" style="flex:1;overflow-y:auto;padding:10px 14px;font-family:'JetBrains Mono','Menlo',monospace;font-size:12px;color:#cbd5e1;line-height:1.45;">
+                <div class="placeholder">// Steps will appear here as the agent acts...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ================================================================
+     ANALYTICS TAB
+================================================================= -->
+<div id="tab-analytics" class="tab-pane" style="flex-direction:column;overflow:hidden;">
+    <!-- Header -->
+    <div style="padding:8px 16px;border-bottom:1px solid #1e2d3d;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:12px;">
+        <div class="analytics-subtabs">
+            <button id="subtab-table" class="active" onclick="switchAnalyticsSubtab('table')"><i class="fas fa-table" style="margin-right:5px"></i>Table</button>
+            <button id="subtab-heatmap" onclick="switchAnalyticsSubtab('heatmap')"><i class="fas fa-th" style="margin-right:5px"></i>Heatmap</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="loadAnalytics()"><i class="fas fa-sync-alt"></i> Reload</button>
+            <a class="btn btn-primary" href="/api/export_csv" download><i class="fas fa-download"></i> All CSV</a>
+            <button class="btn btn-secondary" onclick="exportFilteredCSV()"><i class="fas fa-filter"></i> Filtered CSV</button>
+            <div class="col-toggle-wrap">
+                <button class="btn btn-secondary" onclick="toggleColDropdown(event)" title="Show/hide columns"><i class="fas fa-columns"></i></button>
+                <div class="col-toggle-dropdown" id="col-toggle-dropdown"></div>
+            </div>
+        </div>
+    </div>
+    <!-- Stats bar -->
+    <div class="stats-bar">
+        <div class="stat-chip"><div class="sc-val" id="stat-runs">—</div><div class="sc-lbl">Runs</div></div>
+        <div class="stat-chip"><div class="sc-val" id="stat-best">—</div><div class="sc-lbl">Best Score</div></div>
+        <div class="stat-chip"><div class="sc-val" id="stat-cost">—</div><div class="sc-lbl">Total Cost</div></div>
+        <div class="stat-chip"><div class="sc-val" id="stat-tokens">—</div><div class="sc-lbl">Total Tokens</div></div>
+        <div class="stat-chip"><div class="sc-val" id="stat-completed">—</div><div class="sc-lbl">Completed</div></div>
+        <div class="stat-chip"><div class="sc-val" id="stat-scenarios">—</div><div class="sc-lbl">Scenarios</div></div>
+    </div>
+    <!-- Filters (Table subtab only) -->
+    <div id="analytics-filters">
+        <span class="filter-label"><i class="fas fa-filter" style="margin-right:4px"></i>Filter:</span>
+        <input type="text" id="filter-run" class="filter-input" placeholder="Run name" oninput="renderAnalyticsTable()">
+        <input type="text" id="filter-scenario" class="filter-input" placeholder="Scenario" oninput="renderAnalyticsTable()">
+        <input type="text" id="filter-model" class="filter-input" placeholder="Model" oninput="renderAnalyticsTable()">
+        <select id="filter-difficulty" class="filter-input" style="min-width:100px" onchange="renderAnalyticsTable()">
+            <option value="">All Difficulties</option>
+            <option>Easy</option>
+            <option>Normal</option>
+            <option>Hard</option>
+        </select>
+        <select id="filter-completed" class="filter-input" style="min-width:100px" onchange="renderAnalyticsTable()">
+            <option value="">All Status</option>
+            <option value="true">Completed</option>
+            <option value="false">Not Completed</option>
+        </select>
+        <button class="btn btn-secondary" style="padding:5px 10px;font-size:11px" onclick="clearFilters()"><i class="fas fa-times"></i> Clear</button>
+    </div>
+    <!-- Table view -->
+    <div id="analytics-table-view" style="flex:1;overflow:auto;">
+        <table id="analytics-table">
+            <thead id="analytics-head"></thead>
+            <tbody id="analytics-body">
+                <tr><td colspan="20" class="placeholder">Loading metrics data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <!-- Heatmap view -->
+    <div id="analytics-heatmap-view" style="flex:1;overflow:auto;display:none;">
+        <div id="analytics-heatmap" class="heatmap-wrap">
+            <div class="placeholder">No data yet.</div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ================================================================
+     REPORTS TAB
+================================================================= -->
+<div id="tab-reports" class="tab-pane" style="overflow:hidden;">
+
+    <!-- Left: list -->
+    <div class="card" style="width:240px;flex-shrink:0;display:flex;flex-direction:column;margin:20px 0 20px 20px;overflow:hidden;">
+        <div class="card-header" style="justify-content:space-between;">
+            <div><i class="fas fa-folder-open" style="color:#3b82f6;margin-right:8px"></i>Generated Reports</div>
+            <button class="btn btn-secondary" style="padding:3px 8px;font-size:10px;" onclick="generateReports(this)">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+        <label id="report-empty-toggle" style="display:none;align-items:center;gap:6px;padding:7px 14px;font-size:10px;color:#64748b;border-bottom:1px solid #0f1522;cursor:pointer;">
+            <input type="checkbox" id="show-empty-reports" onchange="renderReportList()" style="margin:0;">
+            <span id="report-empty-label">Show empty</span>
+        </label>
+        <div id="report-list" style="flex:1;overflow-y:auto;"></div>
+    </div>
+
+    <!-- Right: content -->
+    <div class="card" style="flex:1;display:flex;flex-direction:column;margin:20px;overflow:hidden;">
+        <div class="card-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;min-width:0;">
+                <i class="fas fa-file-alt" style="color:#3b82f6;margin-right:8px"></i>
+                <span id="report-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Select a report</span>
+            </div>
+            <button id="report-upload-btn" class="btn btn-secondary"
+                    style="padding:4px 12px;font-size:10px;flex-shrink:0;display:none;"
+                    title="Share this report to Supabase so it opens for everyone"
+                    onclick="uploadReport(this)">
+                <i class="fas fa-cloud-upload-alt" style="margin-right:5px"></i>Upload
+            </button>
+        </div>
+        <div id="report-content">
+            <div class="placeholder">
+                <i class="fas fa-file-alt" style="font-size:32px;margin-bottom:12px;display:block;color:#1e293b"></i>
+                Select a report from the left panel
+            </div>
+        </div>
+    </div>
+</div>
+
+</main>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────
+let pollingInterval = null;
+let frameInterval   = null;
+let stepsInterval   = null;
+let lastLineCount   = 0;
+let lastStepIdx     = 0;
+let stepsCleared    = false;
+let analyticsData   = [];
+let reportsList     = [];
+let activeReport    = null;
+let lastFrameUrl    = null;
+let analyticsSortKey = 'date';
+let analyticsSortDir = 'desc';
+let pendingDeleteRun = null;
+let analyticsVisibleCols = null;
+let _currentRunScenario = '';
+let runnerMode = 'simple';
+window._rwRows = [];
+
+// ─── Tab switching ───────────────────────────────────────────────
+function switchTab(name) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-'  + name).classList.add('active');
+    document.getElementById('nav-'  + name).classList.add('active');
+    if (name === 'analytics') loadAnalytics();
+    if (name === 'reports')   loadReports();
+}
+
+function setRunnerMode(mode) {
+    runnerMode = mode === 'adk' ? 'adk' : 'simple';
+    document.getElementById('runner-mode-simple').classList.toggle('active', runnerMode === 'simple');
+    document.getElementById('runner-mode-adk').classList.toggle('active', runnerMode === 'adk');
+    document.getElementById('simple-runner-panel').style.display = runnerMode === 'simple' ? 'flex' : 'none';
+    document.getElementById('adk-config-panel').style.display = runnerMode === 'adk' ? 'flex' : 'none';
+    updateRunnerButtons(false);
+}
+
+function updateRunnerButtons(running) {
+    const runScriptBtn = document.getElementById('btn-run-script');
+    const runBenchmarkBtn = document.getElementById('btn-run');
+    const pauseBtn = document.getElementById('btn-pause');
+    const stopBtn = document.getElementById('btn-stop');
+    runScriptBtn.style.display = !running && runnerMode === 'simple' ? 'flex' : 'none';
+    runBenchmarkBtn.style.display = !running && runnerMode === 'adk' ? 'flex' : 'none';
+    if (pauseBtn) pauseBtn.style.display = running ? 'flex' : 'none';
+    stopBtn.style.display = running ? 'flex' : 'none';
+    // Resuming an interrupted run only applies to the ADK benchmark runner (#159).
+    const rr = document.getElementById('resume-row');
+    if (rr) rr.style.display = !running && runnerMode === 'adk' ? 'flex' : 'none';
+}
+
+// ─── Agent / Config loading ─────────────────────────────────────
+async function loadConfigs() {
+    try {
+        const res = await fetch('/api/agents');
+        const data = await res.json();
+
+        const agentSel = document.getElementById('agent-config');
+        agentSel.innerHTML = '';
+        data.agents.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a; opt.textContent = a;
+            agentSel.appendChild(opt);
+        });
+
+        const archSel = document.getElementById('architecture');
+        archSel.innerHTML = '<option value="">-- single agent --</option>';
+        data.architectures.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a; opt.textContent = a;
+            archSel.appendChild(opt);
+        });
+        toggleAgentConfig();
+        updateModelDefault();
+    } catch(e) {}
+}
+
+async function loadSimpleScripts() {
+    const sel = document.getElementById('simple-script');
+    sel.innerHTML = '<option value="">Loading...</option>';
+    try {
+        const res = await fetch('/api/python_scripts');
+        const data = await res.json();
+        sel.innerHTML = '';
+        (data.scripts || []).forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.path;
+            opt.textContent = s.name;
+            sel.appendChild(opt);
+        });
+        if (!sel.options.length) {
+            sel.innerHTML = '<option value="">No scripts found</option>';
+        }
+    } catch(e) {
+        sel.innerHTML = '<option value="">Failed to load scripts</option>';
+    }
+}
+
+async function loadModels() {
+    try {
+        const res = await fetch('/api/models?refresh=1');
+        const models = await res.json();
+        const sel = document.getElementById('model-select');
+        sel.innerHTML = '<option value="" data-provider="">-- use agent default --</option>';
+        const simpleSel = document.getElementById('simple-model-select');
+        simpleSel.innerHTML = '<option value="">-- select model --</option>';
+        const groups = { gemini: [], kisski: [] };
+        models.forEach(m => {
+            const p = m.provider || 'kisski';
+            if (groups[p]) groups[p].push(m);
+        });
+
+        const groupLabels = { gemini: 'GEMINI', kisski: 'KISSKI' };
+        Object.entries(groups).forEach(([provider, list]) => {
+            if (!list.length) return;
+            const grp = document.createElement('optgroup');
+            grp.label = groupLabels[provider] || provider.toUpperCase();
+            const simpleGrp = document.createElement('optgroup');
+            simpleGrp.label = grp.label;
+            list.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.dataset.provider = provider;
+                opt.textContent = m.label || m.id;
+                grp.appendChild(opt);
+                const simpleOpt = document.createElement('option');
+                simpleOpt.value = m.id;
+                simpleOpt.textContent = m.label || m.id;
+                simpleGrp.appendChild(simpleOpt);
+            });
+            sel.appendChild(grp);
+            simpleSel.appendChild(simpleGrp);
+        });
+
+        sel.addEventListener('change', updateProviderBadge);
+        updateModelDefault();
+    } catch(e) {}
+}
+
+function updateProviderBadge() {
+    const sel = document.getElementById('model-select');
+    const badge = document.getElementById('provider-badge');
+    if (!badge) return;
+    const opt = sel.options[sel.selectedIndex];
+    const provider = opt ? opt.dataset.provider : '';
+    if (provider === 'gemini') {
+        badge.textContent = 'GEMINI';
+        badge.style.background = '#1a3a5c';
+        badge.style.color = '#60a5fa';
+        badge.style.display = 'inline-block';
+    } else if (provider === 'kisski') {
+        badge.textContent = 'KISSKI';
+        badge.style.background = '#1a3a28';
+        badge.style.color = '#4ade80';
+        badge.style.display = 'inline-block';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function getProviderValue() {
+    if (document.getElementById('model-custom-check').checked) return '';
+    const sel = document.getElementById('model-select');
+    const opt = sel.options[sel.selectedIndex];
+    return opt ? (opt.dataset.provider || '') : '';
+}
+
+async function loadKgEncoders() {
+    try {
+        const res = await fetch('/api/kg_encoders');
+        const encoders = await res.json();
+        const sel = document.getElementById('kg-encoder');
+        sel.innerHTML = '';
+        encoders.forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            sel.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Custom...';
+        sel.appendChild(customOpt);
+        sel.onchange = () => {
+            const custom = document.getElementById('kg-encoder-custom');
+            custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+        };
+    } catch(e) {}
+}
+
+async function updateModelDefault() {
+    const arch = document.getElementById('architecture').value;
+    const agent = document.getElementById('agent-config').value;
+    const sel = document.getElementById('model-select');
+    let model = '';
+    try {
+        if (arch) {
+            const res = await fetch('/api/architecture/' + encodeURIComponent(arch));
+            const data = await res.json();
+            model = data.model || '';
+        } else if (agent) {
+            const res = await fetch('/api/agent/' + encodeURIComponent(agent));
+            const data = await res.json();
+            model = data.model || '';
+        }
+    } catch(e) {}
+    const label = model ? `${model} (default)` : '-- use agent default --';
+    const firstOpt = sel.querySelector('option[value=""]');
+    if (firstOpt) {
+        firstOpt.textContent = label;
+    }
+}
+
+function toggleAgentConfig() {
+    const arch = document.getElementById('architecture').value;
+    const container = document.getElementById('agent-config-container');
+    if (arch) {
+        container.style.display = 'none';
+    } else {
+        container.style.display = 'block';
+    }
+}
+
+function toggleModelInput() {
+    const check = document.getElementById('model-custom-check').checked;
+    document.getElementById('model-select').style.display = check ? 'none' : 'block';
+    document.getElementById('model-custom').style.display = check ? 'block' : 'none';
+}
+
+function toggleSimpleModelInput() {
+    const check = document.getElementById('simple-model-custom-check').checked;
+    document.getElementById('simple-model-select').style.display = check ? 'none' : 'block';
+    document.getElementById('simple-model-custom').style.display = check ? 'block' : 'none';
+}
+
+function toggleKgOptions() {
+    const checked = document.getElementById('toolset-knowledge-graph').checked;
+    document.getElementById('kg-options').style.display = checked ? 'block' : 'none';
+    if (checked) {
+        refreshKgCounts();
+        document.getElementById('kg-status-panel').style.display = 'block';
+    } else {
+        document.getElementById('kg-status-panel').style.display = 'none';
+    }
+}
+
+async function refreshKgCounts() {
+    const countsEl = document.getElementById('kg-counts');
+    if (!countsEl) return;
+    countsEl.textContent = 'Loading counts...';
+    try {
+        const res = await fetch('/api/kg_counts');
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Failed to fetch KG counts');
+        }
+        countsEl.innerHTML = `Nodes: <strong>${data.counts.nodes}</strong><br>Relationships: <strong>${data.counts.relationships}</strong>`;
+    } catch (e) {
+        countsEl.innerHTML = `<span style="color:#fca5a5;">${escapeHtml(e.message)}</span>`;
+    }
+}
+
+function getModelValue() {
+    if (document.getElementById('model-custom-check').checked) {
+        return document.getElementById('model-custom').value.trim();
+    }
+    return document.getElementById('model-select').value;
+}
+
+function getSimpleModelValue() {
+    if (document.getElementById('simple-model-custom-check').checked) {
+        return document.getElementById('simple-model-custom').value.trim();
+    }
+    return document.getElementById('simple-model-select').value;
+}
+
+// ─── Benchmark Runner ───────────────────────────────────────────
+async function runSimpleScript() {
+    _currentRunScenario = document.getElementById('simple-scenario').value;
+    const body = {
+        script:     document.getElementById('simple-script').value,
+        scenario:   document.getElementById('simple-scenario').value,
+        difficulty: document.getElementById('simple-difficulty').value,
+        model:      getSimpleModelValue(),
+        steps:      parseInt(document.getElementById('simple-num-steps').value),
+        seed:       parseInt(document.getElementById('simple-seed').value),
+    };
+    if (!body.script) {
+        appendConsole('ERROR: Select a Python script first.', 'error');
+        return;
+    }
+    if (!body.model) {
+        appendConsole('ERROR: Select a model first.', 'error');
+        return;
+    }
+    try {
+        const res = await fetch('/api/run_script', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            appendConsole('ERROR: ' + (data.error || 'Failed to start script'), 'error');
+            return;
+        }
+        appendConsole('[System] Script started — ' + body.script, 'system');
+        setRunning(true);
+        startPolling();
+    } catch(e) {
+        appendConsole('ERROR: ' + e, 'error');
+    }
+}
+
+async function runBenchmark() {
+    _currentRunScenario = document.getElementById('scenario').value;
+    const compactStepsVal = document.getElementById('compact-after-steps').value.replace(/,/g, '');
+    const compactTokensVal = document.getElementById('compact-after-tokens').value.replace(/,/g, '');
+    const additional_tools_lookup = ["discovery_world"];
+    if (document.getElementById('toolset-knowledge-graph').checked) {
+        additional_tools_lookup.push("knowledge_graph");
+    }
+    const body = {
+        agent:      document.getElementById('agent-config').value,
+        architecture: document.getElementById('architecture').value,
+        scenario:   document.getElementById('scenario').value,
+        difficulty: document.getElementById('difficulty').value,
+        model:       getModelValue(),
+        provider:    getProviderValue(),
+        use_gate:    document.getElementById('use-gate-config').checked,
+        steps:      parseInt(document.getElementById('num-steps').value),
+        seed:       parseInt(document.getElementById('seed').value),
+        compact_after_steps: compactStepsVal ? parseInt(compactStepsVal) : null,
+        compact_after_tokens: compactTokensVal ? parseInt(compactTokensVal) : null,
+        note: document.getElementById('run-note').value.trim() || null,
+        include_observation_json: document.getElementById('include-observation-json').checked,
+        trace_context: document.getElementById('trace-context').checked,
+        auto_teleport: document.getElementById('auto-teleport').checked,
+        additional_tools_lookup: additional_tools_lookup,
+        kg_encoder: document.getElementById('toolset-knowledge-graph').checked ? (document.getElementById('kg-encoder').value === '__custom__' ? document.getElementById('kg-encoder-custom').value.trim() : document.getElementById('kg-encoder').value.trim()) || 'default' : null,
+        kg_auto_write: document.getElementById('toolset-knowledge-graph').checked ? document.getElementById('kg-auto-write').checked : null,
+        kg_keep_existing: document.getElementById('toolset-knowledge-graph').checked ? document.getElementById('kg-keep-existing').checked : null,
+    };
+    try {
+        const res  = await fetch('/api/run_benchmark', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) { appendConsole('ERROR: ' + (data.error || 'Failed to start'), 'error'); return; }
+        appendConsole('[System] Benchmark started — ' + body.scenario + ' / ' + body.difficulty, 'system');
+        setRunning(true);
+        startPolling();
+    } catch(e) { appendConsole('ERROR: ' + e, 'error'); }
+}
+
+async function stopBenchmark() {
+    try {
+        await fetch('/api/stop_benchmark', { method: 'POST' });
+        appendConsole('[System] Stop requested.', 'system');
+    } catch(e) {}
+}
+
+let _paused = false;
+async function togglePause() {
+    try {
+        const ep = _paused ? '/api/resume_benchmark' : '/api/pause_benchmark';
+        await fetch(ep, { method: 'POST' });
+        appendConsole(_paused ? '[System] Resume requested.' : '[System] Pause requested.', 'system');
+    } catch(e) {}
+}
+
+function setPaused(paused) {
+    _paused = paused;
+    const b = document.getElementById('btn-pause');
+    if (b) {
+        b.innerHTML = paused
+            ? '<i class="fas fa-play" style="font-size:10px"></i> Resume'
+            : '<i class="fas fa-pause" style="font-size:10px"></i> Pause';
+        b.style.background = paused ? '#15803d' : '#92580e';
+    }
+    const text = document.getElementById('status-text');
+    const dot  = document.getElementById('status-dot');
+    if (paused) {
+        text.textContent = 'PAUSED'; text.style.color = '#eab308';
+        dot.className = 'status-dot status-idle';
+    } else if (document.getElementById('btn-stop').style.display !== 'none') {
+        text.textContent = 'RUNNING'; text.style.color = '#22c55e';
+        dot.className = 'status-dot status-running';
+    }
+}
+
+async function loadResumableRuns() {
+    const sel = document.getElementById('resume-select');
+    if (!sel) return;
+    try {
+        const runs = await (await fetch('/api/resumable_runs')).json();
+        const open = runs.filter(r => !r.completed);
+        sel.innerHTML = '<option value="">'
+            + (open.length ? 'Resume an interrupted run…' : 'No interrupted runs to resume')
+            + '</option>';
+        for (const r of open) {
+            const sc = (r.score === null || r.score === undefined) ? '?' : r.score;
+            const o = document.createElement('option');
+            o.value = r.run_dir;
+            o.textContent = `${r.scenario} (${r.difficulty}) — score ${sc}, ${r.action_steps ?? '?'} steps, ${r.ops} ops`;
+            sel.appendChild(o);
+        }
+    } catch(e) {}
+    onResumeSelectChange();
+}
+
+// When a past run is picked, the main button becomes "Resume" and the Delete
+// button lights up; with nothing selected it's a normal "Run Benchmark".
+function onResumeSelectChange() {
+    const sel = document.getElementById('resume-select');
+    const btnRun = document.getElementById('btn-run');
+    const btnDelete = document.getElementById('btn-delete-run');
+    const picked = !!(sel && sel.value);
+    if (btnRun && btnRun.style.display !== 'none') {
+        btnRun.innerHTML = picked
+            ? '<i class="fas fa-rotate-right" style="font-size:10px"></i> Resume'
+            : '<i class="fas fa-play" style="font-size:10px"></i> Run Benchmark';
+    }
+    if (btnDelete) {
+        btnDelete.disabled = !picked;
+        btnDelete.style.opacity = picked ? '1' : '0.45';
+    }
+}
+
+// Dispatcher for the main button: resume the selected run, or start fresh.
+function onRunClick() {
+    const sel = document.getElementById('resume-select');
+    if (sel && sel.value) { resumeSelectedRun(); }
+    else { runBenchmark(); }
+}
+
+async function resumeSelectedRun() {
+    const sel = document.getElementById('resume-select');
+    const run_dir = sel ? sel.value : '';
+    if (!run_dir) { appendConsole('[System] Pick a run to resume first.', 'system'); return; }
+    const provider = (typeof getProviderValue === 'function') ? (getProviderValue() || '') : '';
+    try {
+        const res = await fetch('/api/resume_run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ run_dir, provider })
+        });
+        const data = await res.json();
+        if (!res.ok) { appendConsole('[System] Resume failed: ' + (data.error || res.status), 'system'); return; }
+        appendConsole(`[System] Resuming ${data.scenario} from score ${data.from_score} (${data.ops_replayed} ops replayed)…`, 'system');
+        setRunning(true);
+        startPolling();
+    } catch(e) { appendConsole('[System] Resume error: ' + e, 'system'); }
+}
+
+async function deleteSelectedRun() {
+    const sel = document.getElementById('resume-select');
+    const run_dir = sel ? sel.value : '';
+    if (!run_dir) { appendConsole('[System] Pick a run to delete first.', 'system'); return; }
+    const label = sel.options[sel.selectedIndex].textContent;
+    if (!confirm('Delete this interrupted run?\n\n' + label)) return;
+    try {
+        const res = await fetch('/api/delete_resumable_run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ run_dir })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) { appendConsole('[System] Delete failed: ' + (data.error || res.status), 'system'); return; }
+        appendConsole('[System] Deleted interrupted run.', 'system');
+        loadResumableRuns();
+    } catch(e) { appendConsole('[System] Delete error: ' + e, 'system'); }
+}
+
+function setRunning(running) {
+    updateRunnerButtons(running);
+    if (!running) { setPaused(false); loadResumableRuns(); }
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    dot.className    = 'status-dot ' + (running ? 'status-running' : 'status-idle');
+    text.textContent = running ? 'RUNNING' : 'IDLE';
+    text.style.color = running ? '#22c55e' : '#475569';
+}
+
+function startPolling() {
+    if (pollingInterval) return;
+    pollingInterval = setInterval(async () => {
+        try {
+            const res  = await fetch('/api/benchmark_status');
+            const data = await res.json();
+            if (data.lines > lastLineCount) {
+                const lines    = data.output.split('\n');
+                const newLines = lines.slice(Math.max(0, lines.length - (data.lines - lastLineCount)));
+                newLines.forEach(l => { if (l.trim()) appendConsole(l); });
+                lastLineCount  = data.lines;
+            }
+            if (data.running) setPaused(!!data.paused);
+            if (!data.running) {
+                setRunning(false);
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+                clearInterval(frameInterval);
+                frameInterval = null;
+                clearInterval(stepsInterval);
+                stepsInterval = null;
+                lastLineCount   = 0;
+                lastStepIdx     = 0;
+                appendConsole('[System] Benchmark finished.', 'system');
+                if (Notification.permission === 'granted') {
+                    new Notification('Benchmark finished', { body: _currentRunScenario + ' run complete.' });
+                }
+                loadAnalytics();
+                // Auto-generate reports for any runs that don't have one yet
+                fetch('/api/generate_reports', { method: 'POST' })
+                    .then(() => loadReports())
+                    .catch(() => {});
+            }
+        } catch(e) {}
+    }, 500);
+    startFramePolling();
+    startStepsPolling();
+}
+
+function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+}
+
+function appendStep(s) {
+    const list = document.getElementById('live-steps');
+    if (!stepsCleared) { list.innerHTML = ''; stepsCleared = true; }
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:6px 0;border-bottom:1px solid #1e2d3d;';
+    const args = [s.arg1, s.arg2].filter(v => v !== null && v !== undefined && v !== '').map(String);
+    const argStr = args.length ? '(' + args.map(escapeHTML).join(', ') + ')' : '';
+    const feedback = s.feedback && typeof s.feedback === 'object' ? s.feedback : null;
+    const ok = feedback && feedback.success === true;
+    const failed = feedback && feedback.success === false;
+    const errArr = feedback && Array.isArray(feedback.errors) ? feedback.errors : [];
+    const feedbackMsg = feedback ? [feedback.feedbackMessage || feedback.message, ...errArr].filter(Boolean).join(' | ') : '';
+    const statusIcon = ok ? '✓' : (failed || errArr.length ? '✗' : '·');
+    const statusColor = ok ? '#22c55e' : (failed || errArr.length ? '#ef4444' : '#64748b');
+    const rawArgs = { action: s.action || '?' };
+    if (s.arg1 !== null && s.arg1 !== undefined) rawArgs.arg1 = s.arg1;
+    if (s.arg2 !== null && s.arg2 !== undefined) rawArgs.arg2 = s.arg2;
+    if (s.explanation) rawArgs.explanation = s.explanation;
+    const rawPayload = {
+        function_call: {
+            name: 'dw_perform_action_and_observe',
+            args: rawArgs
+        },
+        feedback: feedback
+    };
+    row.innerHTML =
+        '<div style="display:flex;gap:8px;align-items:baseline;">' +
+            '<span style="color:#64748b;min-width:48px;">STEP ' + s.step_num + '</span>' +
+            '<span style="color:' + statusColor + ';">' + statusIcon + '</span>' +
+            '<span style="color:#60a5fa;font-weight:600;">' + escapeHTML(s.action || '?') + '</span>' +
+            '<span style="color:#cbd5e1;">' + argStr + '</span>' +
+        '</div>' +
+        (s.explanation ? '<div style="margin:3px 0 0 56px;color:#94a3b8;white-space:pre-wrap;"><span style="color:#64748b;">explanation: </span>' + escapeHTML(s.explanation) + '</div>' : '') +
+        (feedbackMsg ? '<div style="margin:3px 0 0 56px;color:' + statusColor + ';white-space:pre-wrap;"><span style="color:#64748b;">result: </span>' + escapeHTML(feedbackMsg) + '</div>' : '') +
+        '<details style="margin:4px 0 0 56px;color:#64748b;">' +
+            '<summary style="cursor:pointer;user-select:none;">raw model call + feedback</summary>' +
+            '<pre style="margin:4px 0 0;padding:8px;background:#05070a;border:1px solid #1e2d3d;border-radius:6px;color:#cbd5e1;white-space:pre-wrap;overflow-x:auto;">' +
+                escapeHTML(JSON.stringify(rawPayload, null, 2)) +
+            '</pre>' +
+        '</details>';
+    list.appendChild(row);
+    list.scrollTop = list.scrollHeight;
+}
+
+function startStepsPolling() {
+    if (stepsInterval) return;
+    const list = document.getElementById('live-steps');
+    list.innerHTML = '<div class="placeholder">// Waiting for first step...</div>';
+    document.getElementById('live-steps-count').textContent = '0 steps';
+    stepsCleared = false;
+    lastStepIdx = 0;   // ensure fresh start for every new run
+    stepsInterval = setInterval(async () => {
+        try {
+            const res = await fetch('/api/live_steps?since=' + lastStepIdx);
+            if (!res.ok) return;
+            const data = await res.json();
+            // Detect run rollover: backend's total dropped below our cursor → new run started
+            if (typeof data.total === 'number' && data.total < lastStepIdx) {
+                list.innerHTML = '<div class="placeholder">// New run detected, resetting...</div>';
+                stepsCleared = false;
+                lastStepIdx = 0;
+                return;  // refetch from since=0 on the next tick
+            }
+            if (Array.isArray(data.steps) && data.steps.length) {
+                data.steps.forEach(appendStep);
+                lastStepIdx = data.total;
+                document.getElementById('live-steps-count').textContent = lastStepIdx + ' step' + (lastStepIdx === 1 ? '' : 's');
+            }
+        } catch(e) {}
+    }, 1000);
+}
+
+function startFramePolling() {
+    if (frameInterval) return;
+    resetLiveFrame();
+    frameInterval = setInterval(async () => {
+        try {
+            const res = await fetch('/api/latest_frame?' + Date.now());
+            if (res.ok) {
+                const blob = await res.blob();
+                const url  = URL.createObjectURL(blob);
+                const img  = document.getElementById('live-frame');
+                const ph   = document.getElementById('frame-placeholder');
+                const step = res.headers.get('X-Frame-Step') || '--';
+                if (lastFrameUrl) URL.revokeObjectURL(lastFrameUrl);
+                lastFrameUrl = url;
+                img.src = url;
+                img.style.display = 'block';
+                ph.style.display  = 'none';
+                document.getElementById('frame-step').textContent = 'Step ' + step;
+            }
+        } catch(e) {}
+    }, 2000);
+}
+
+function resetLiveFrame() {
+    const img = document.getElementById('live-frame');
+    const ph = document.getElementById('frame-placeholder');
+    if (lastFrameUrl) URL.revokeObjectURL(lastFrameUrl);
+    lastFrameUrl = null;
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    ph.style.display = 'block';
+    document.getElementById('frame-step').textContent = '--';
+}
+
+function appendConsole(text, type) {
+    const con  = document.getElementById('console');
+    const line = document.createElement('div');
+    if (!type) {
+        if (/^\[System\]/i.test(text))           type = 'system';
+        else if (/error|exception|traceback/i.test(text)) type = 'error';
+        else if (/^\s*step\s+\d+/i.test(text) || /STEP \d+/i.test(text)) type = 'step';
+        else if (/success|completed|score/i.test(text))   type = 'success';
+    }
+    line.className = type === 'error'   ? 'line-error'
+                   : type === 'success' ? 'line-success'
+                   : type === 'system'  ? 'line-system'
+                   : type === 'step'    ? 'line-step'
+                   : 'line-info';
+    line.textContent = text;
+    con.appendChild(line);
+    con.scrollTop = con.scrollHeight;
+}
+
+// ─── Analytics ───────────────────────────────────────────────────
+async function loadAnalytics() {
+    try {
+        const res  = await fetch('/api/results');
+        analyticsData = await res.json();
+        updateStatsBar(analyticsData);
+        renderAnalyticsTable();
+    } catch(e) {
+        document.getElementById('analytics-body').innerHTML =
+            '<tr><td colspan="20" class="placeholder">Error loading data</td></tr>';
+    }
+}
+
+function getFilteredData() {
+    const runFilter = (document.getElementById('filter-run')?.value || '').toLowerCase();
+    const scenarioFilter = (document.getElementById('filter-scenario')?.value || '').toLowerCase();
+    const modelFilter = (document.getElementById('filter-model')?.value || '').toLowerCase();
+    const difficultyFilter = document.getElementById('filter-difficulty')?.value || '';
+    const completedFilter = document.getElementById('filter-completed')?.value || '';
+
+    return analyticsData.filter(row => {
+        if (runFilter && !(row.run_name || '').toLowerCase().includes(runFilter)) return false;
+        if (scenarioFilter && !(row.scenario || '').toLowerCase().includes(scenarioFilter)) return false;
+        if (modelFilter && !(row.model || '').toLowerCase().includes(modelFilter)) return false;
+        if (difficultyFilter && (row.difficulty || '') !== difficultyFilter) return false;
+        if (completedFilter === 'true' && !row.completed) return false;
+        if (completedFilter === 'false' && row.completed) return false;
+        return true;
+    });
+}
+
+function sortData(data) {
+    if (!analyticsSortKey) return data;
+    const dir = analyticsSortDir === 'asc' ? 1 : -1;
+    return [...data].sort((a, b) => {
+        let av = a[analyticsSortKey];
+        let bv = b[analyticsSortKey];
+        if (av == null) av = '';
+        if (bv == null) bv = '';
+        if (typeof av === 'number' && typeof bv === 'number') {
+            return (av - bv) * dir;
+        }
+        if (typeof av === 'boolean' && typeof bv === 'boolean') {
+            return (av === bv ? 0 : av ? 1 : -1) * dir;
+        }
+        if (typeof av === 'string') av = av.toLowerCase();
+        if (typeof bv === 'string') bv = bv.toLowerCase();
+        if (av < bv) return -1 * dir;
+        if (av > bv) return 1 * dir;
+        return 0;
+    });
+}
+
+function clearFilters() {
+    document.getElementById('filter-run').value = '';
+    document.getElementById('filter-scenario').value = '';
+    document.getElementById('filter-model').value = '';
+    document.getElementById('filter-difficulty').value = '';
+    document.getElementById('filter-completed').value = '';
+    renderAnalyticsTable();
+}
+
+function setSort(key) {
+    if (analyticsSortKey === key) {
+        analyticsSortDir = analyticsSortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        analyticsSortKey = key;
+        analyticsSortDir = 'desc';
+    }
+    renderAnalyticsTable();
+}
+
+function onDeleteClick(btn) {
+    openDeleteModal(btn.dataset.runDir, btn.dataset.runName);
+}
+
+function openDeleteModal(runDir, runName) {
+    pendingDeleteRun = runDir;
+    document.getElementById('delete-modal-name').textContent = runName || runDir;
+    document.getElementById('delete-modal').classList.add('active');
+}
+
+function closeDeleteModal() {
+    pendingDeleteRun = null;
+    document.getElementById('delete-modal').classList.remove('active');
+}
+
+async function confirmDeleteRun() {
+    if (!pendingDeleteRun) return;
+    try {
+        const res = await fetch('/api/delete_run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({run_dir: pendingDeleteRun})
+        });
+        const data = await res.json();
+        if (data.success) {
+            await loadAnalytics();
+        } else {
+            alert('Delete failed: ' + (data.error || 'Unknown error'));
+        }
+    } catch(e) {
+        alert('Delete failed: ' + e.message);
+    }
+    closeDeleteModal();
+}
+
+function renderAnalyticsTable() {
+    const head = document.getElementById('analytics-head');
+    const body = document.getElementById('analytics-body');
+
+    let data = getFilteredData();
+    data = sortData(data);
+    window._rwRows = data;
+
+    updateStatsBar(data);
+
+    if (!data.length) {
+        head.innerHTML = '';
+        body.innerHTML = '<tr><td colspan="20" class="placeholder">No benchmark runs match your filters.</td></tr>';
+        return;
+    }
+
+    // Personal best per (scenario, difficulty)
+    const pbMap = {};
+    analyticsData.forEach(r => {
+        if (r.score == null) return;
+        const key = `${r.scenario}||${r.difficulty}`;
+        if (pbMap[key] === undefined || r.score > pbMap[key]) pbMap[key] = r.score;
+    });
+
+    const ALL_COLS = [
+        { key: '_num',             label: '#',        cls: 'num' },
+        { key: 'run_name',         label: 'Run',      cls: '' },
+        { key: 'date',             label: 'Date',     cls: '' },
+        { key: 'scenario',         label: 'Scenario', cls: '' },
+        { key: 'difficulty',       label: 'Diff',     cls: '' },
+        { key: 'model',            label: 'Model',    cls: '' },
+        { key: 'agent',            label: 'Agent',    cls: '' },
+        { key: 'architecture',     label: 'Arch',     cls: '' },
+        { key: 'score',            label: 'Score',    cls: 'num' },
+        { key: 'completed',        label: 'Done',     cls: '' },
+        { key: 'seed',             label: 'Sd',       cls: 'num' },
+        { key: 'steps',            label: 'Steps',    cls: 'num' },
+        { key: 'time_sec',         label: 'Time (s)', cls: 'num' },
+        { key: 'prompt_tokens',    label: 'In Tok',   cls: 'num' },
+        { key: 'completion_tokens',label: 'Out Tok',  cls: 'num' },
+        { key: 'total_cost',       label: 'Cost',     cls: 'num' },
+        { key: 'gating',           label: 'Gate',     cls: '' },
+        { key: 'compact',          label: 'Cmp',      cls: '' },
+        { key: 'note',             label: 'Note',     cls: '' },
+        { key: 'git',              label: 'Git',      cls: '' },
+    ];
+
+    const cols = analyticsVisibleCols
+        ? ALL_COLS.filter(c => analyticsVisibleCols.includes(c.key))
+        : ALL_COLS;
+
+    const colKeys = new Set(cols.map(c => c.key));
+    const colspan = cols.length + 1;
+
+    let th = '<tr>';
+    cols.forEach(c => {
+        const sortClass = analyticsSortKey === c.key ? `sortable sort-${analyticsSortDir}` : 'sortable';
+        th += `<th class="${c.cls} ${sortClass}" onclick="setSort('${c.key}')">${c.label}<span class="sort-indicator"></span></th>`;
+    });
+    th += '<th></th></tr>';
+    head.innerHTML = th;
+
+    let html = '';
+    data.forEach((row, i) => {
+        const score = row.score !== null && row.score !== undefined
+            ? (row.score * 100).toFixed(1) + '%' : 'N/A';
+        const done = row.completed
+            ? '<span class="check-yes">Yes</span>' : '<span class="check-no">No</span>';
+        const cost = row.total_cost ? '$' + row.total_cost.toFixed(4) : '';
+        const promptTokens = formatTokens(row.prompt_tokens);
+        const completionTokens = formatTokens(row.completion_tokens);
+        const gating = row.gating ? '<span style="color:#3b82f6;font-size:10px">G</span>' : '';
+        const compact = row.compact_steps || row.compact_tokens
+            ? `<span style="color:#f59e0b;font-size:10px" title="steps:${row.compact_steps} tokens:${row.compact_tokens}">C</span>` : '';
+        const note = row.note
+            ? `<span style="color:#64748b;font-size:10px" title="${escapeHtml(row.note)}">📝</span>` : '';
+
+        const pbKey = `${row.scenario}||${row.difficulty}`;
+        const isPB = row.score != null && row.score > 0 && pbMap[pbKey] === row.score;
+        const pbBadge = isPB ? '<span class="pb-badge" title="Personal best for this scenario/difficulty">★</span>' : '';
+
+        html += '<tr>';
+        if (colKeys.has('_num')) html += `<td class="num">${i + 1}</td>`;
+        if (colKeys.has('run_name')) {
+            const rp = row.report_path;
+            const runCell = rp
+                ? `<a href="#" onclick="goToReport('${escapeHtml(rp)}');return false;">${escapeHtml(row.run_name || '')}</a>`
+                : escapeHtml(row.run_name || '');
+            html += `<td style="font-weight:600">${runCell}</td>`;
+        }
+        if (colKeys.has('date'))         html += `<td style="color:#94a3b8;font-size:11px">${formatDate(row.date)}</td>`;
+        if (colKeys.has('scenario'))     html += `<td>${escapeHtml(row.scenario || '')}</td>`;
+        if (colKeys.has('difficulty'))   html += `<td style="color:#64748b">${escapeHtml(row.difficulty || '')}</td>`;
+        if (colKeys.has('model'))        html += `<td style="font-family:monospace;font-size:11px;color:#64748b">${escapeHtml(row.model || '')}</td>`;
+        if (colKeys.has('agent'))        html += `<td style="font-family:monospace;font-size:11px;color:#64748b">${escapeHtml(row.agent || '')}</td>`;
+        if (colKeys.has('architecture')) html += `<td style="font-family:monospace;font-size:11px;color:#64748b">${escapeHtml(row.architecture || '')}</td>`;
+        if (colKeys.has('score'))        html += `<td class="num" style="color:${scoreColor(row.score)}">${score}${pbBadge}</td>`;
+        if (colKeys.has('completed'))    html += `<td style="text-align:center">${done}</td>`;
+        if (colKeys.has('seed'))         html += `<td class="num">${row.seed != null ? row.seed : ''}</td>`;
+        if (colKeys.has('steps'))        html += `<td class="num">${row.steps || 0}</td>`;
+        if (colKeys.has('time_sec'))     html += `<td class="num">${row.time_sec != null ? row.time_sec.toFixed(1) : ''}</td>`;
+        if (colKeys.has('prompt_tokens'))    html += `<td class="num">${promptTokens}</td>`;
+        if (colKeys.has('completion_tokens'))html += `<td class="num">${completionTokens}</td>`;
+        if (colKeys.has('total_cost'))   html += `<td class="num">${cost}</td>`;
+        if (colKeys.has('gating'))       html += `<td style="text-align:center">${gating}</td>`;
+        if (colKeys.has('compact'))      html += `<td style="text-align:center">${compact}</td>`;
+        if (colKeys.has('note'))         html += `<td style="text-align:center">${note}</td>`;
+        if (colKeys.has('git')) {
+            const git = row.git || {};
+            const gitText = git.branch && git.commit ? `${git.branch} @ ${git.commit}${git.dirty ? '*' : ''}` : '';
+            html += `<td style="font-family:monospace;font-size:10px;color:#64748b">${escapeHtml(gitText)}</td>`;
+        }
+
+        const ctxArgs = `'${escapeHtml(row.run_dir||'')}','${escapeHtml(row.scenario||'')}',${row.seed ?? 0},'${escapeHtml((row.scenario||'')+ ' seed'+(row.seed ?? 0))}'`;
+        html += `<td style="text-align:center;white-space:nowrap;">
+            <button class="ctx-btn" onclick="openCtxTrace(${ctxArgs})" title="Context Window Inspector"><i class="fas fa-chart-area"></i></button>
+            <button class="ctx-btn" style="color:#22c55e;" onclick="quickRerun(window._rwRows[${i}])" title="Re-run with same config"><i class="fas fa-redo"></i></button>
+            <button class="delete-btn" data-run-dir="${escapeHtml(row.run_dir || '')}" data-run-name="${escapeHtml(row.run_name || '')}" onclick="onDeleteClick(this)" title="Delete run"><i class="fas fa-trash"></i></button>
+        </td>`;
+        html += '</tr>';
+    });
+    body.innerHTML = html;
+}
+
+function scoreColor(score) {
+    if (score == null) return '#64748b';
+    if (score >= 0.8) return '#22c55e';
+    if (score >= 0.5) return '#eab308';
+    return '#ef4444';
+}
+
+function formatDate(iso) {
+    if (!iso) return '';
+    try {
+        const d = new Date(iso);
+        return d.toLocaleString();
+    } catch(e) { return iso; }
+}
+
+function formatTokens(n) {
+    if (!n) return '';
+    const k = Math.round(n / 1000);
+    return k.toLocaleString() + 'k';
+}
+
+function formatNumberInput(el) {
+    const raw = el.value.replace(/[^\d]/g, '');
+    if (!raw) { el.value = ''; return; }
+    el.value = parseInt(raw, 10).toLocaleString();
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ─── Reports ─────────────────────────────────────────────────────
+function goToReport(reportPath) {
+    switchTab('reports');
+    setTimeout(() => openReport(reportPath), 120);
+}
+
+function _fmtReportTs(ts) {
+    // "20260616_000614" -> "06-16 00:06"
+    const m = /^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/.exec(ts || '');
+    return m ? `${m[2]}-${m[3]} ${m[4]}:${m[5]}` : '';
+}
+
+async function loadReports() {
+    try {
+        const res  = await fetch('/api/reports');
+        reportsList = await res.json();
+        renderReportList();
+        // Auto-select the newest non-empty report.
+        const first = reportsList.find(r => !r.empty) || reportsList[0];
+        if (first) openReport(first.path);
+    } catch(e) {}
+}
+
+function renderReportList() {
+    const list = document.getElementById('report-list');
+    const toggle = document.getElementById('report-empty-toggle');
+    const showEmpty = document.getElementById('show-empty-reports').checked;
+
+    const emptyCount = reportsList.filter(r => r.empty).length;
+    if (emptyCount > 0) {
+        toggle.style.display = 'flex';
+        document.getElementById('report-empty-label').textContent = `Show empty (${emptyCount})`;
+    } else {
+        toggle.style.display = 'none';
+    }
+
+    const visible = showEmpty ? reportsList : reportsList.filter(r => !r.empty);
+    if (!visible.length) {
+        list.innerHTML = '<div class="placeholder" style="padding:20px;font-size:11px;">No reports yet.<br>Click Generate.</div>';
+        return;
+    }
+    list.innerHTML = visible.map((r, i) => {
+        const active = r.path === activeReport ? 'selected' : '';
+        const jsPath = r.path.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const badge  = `<span class="report-badge ${r.source}">${r.source}</span>`;
+        const date   = _fmtReportTs(r.timestamp);
+        const dim    = r.empty ? 'opacity:0.55;' : '';
+        return `<div class="report-item ${active}" style="${dim}" onclick="openReport('${jsPath}')" title="${escapeHtml(r.path)}">
+            <span class="report-num">${visible.length - i}</span>
+            <span style="display:flex;flex-direction:column;min-width:0;overflow:hidden;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#cbd5e1;">${escapeHtml(r.scenario)}</span>
+                ${date ? `<span style="font-size:9px;color:#475569;">${date}</span>` : ''}
+            </span>
+            ${badge}
+            <button class="report-del" title="Delete this local report" onclick="deleteReport('${jsPath}', event)">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>`;
+    }).join('');
+}
+
+async function deleteReport(reportPath, ev) {
+    if (ev) ev.stopPropagation();
+    if (!confirm('Delete this local report from disk? Shared copies are not affected.')) return;
+    try {
+        const res = await fetch('/api/delete_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_path: reportPath }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        if (activeReport === reportPath) {
+            activeReport = null;
+            document.getElementById('report-title').textContent = 'Select a report';
+            document.getElementById('report-content').innerHTML =
+                '<div class="placeholder">Select a report from the left panel</div>';
+            document.getElementById('report-upload-btn').style.display = 'none';
+        }
+        await loadReports();
+    } catch(e) {
+        alert('Delete failed: ' + (e.message || e));
+    }
+}
+
+async function openReport(reportPath) {
+    activeReport = reportPath;
+    const parts = reportPath.replace(/\/report\.md$/, '').split('/');
+    const name = parts.length > 1 ? parts.slice(-2).join(' / ') : parts[0];
+    document.getElementById('report-title').textContent = name;
+    document.getElementById('report-content').innerHTML = '<div class="placeholder">Loading...</div>';
+    const upBtn = document.getElementById('report-upload-btn');
+    upBtn.style.display = '';
+    upBtn.disabled = false;
+    upBtn.innerHTML = '<i class="fas fa-cloud-upload-alt" style="margin-right:5px"></i>Upload';
+    renderReportList();
+    try {
+        const res  = await fetch('/api/reports/' + reportPath);
+        const data = await res.json();
+        const container = document.getElementById('report-content');
+        container.innerHTML = data.html || '<div class="placeholder">Empty report</div>';
+        _initStepNavigator(container);
+    } catch(e) {
+        document.getElementById('report-content').innerHTML =
+            '<div class="placeholder">Error loading report</div>';
+    }
+}
+
+function _initStepNavigator(container) {
+    // Find the Action History h2 heading
+    const headings = container.querySelectorAll('h2');
+    let actionHistoryH2 = null;
+    for (const h of headings) {
+        if (h.textContent.includes('Action History')) {
+            actionHistoryH2 = h;
+            break;
+        }
+    }
+    if (!actionHistoryH2) return;  // No action history in this report
+
+    // Collect step elements: each h3 after Action History until next h2 or end
+    const steps = [];
+    let currentStep = null;
+    let node = actionHistoryH2.nextElementSibling;
+    while (node && node.tagName !== 'H2') {
+        if (node.tagName === 'H3' && /^Step\s+\d+/i.test(node.textContent)) {
+            if (currentStep) steps.push(currentStep);
+            currentStep = { heading: node, elements: [] };
+        } else if (currentStep) {
+            currentStep.elements.push(node);
+        }
+        node = node.nextElementSibling;
+    }
+    if (currentStep) steps.push(currentStep);
+    if (steps.length === 0) return;
+
+    // Wrap each step in a div
+    steps.forEach((step, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'report-step';
+        wrapper.dataset.step = idx + 1;
+        wrapper.style.display = idx === 0 ? 'block' : 'none';
+        step.heading.parentNode.insertBefore(wrapper, step.heading);
+        wrapper.appendChild(step.heading);
+        step.elements.forEach(el => wrapper.appendChild(el));
+    });
+
+    // Create navigator UI (sticky so it stays visible while scrolling)
+    const nav = document.createElement('div');
+    nav.style.cssText = 'position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 0;margin-bottom:10px;border-bottom:1px solid #1e2d3d;background:#0b0f17;z-index:10;';
+    nav.innerHTML = `
+        <button id="step-prev" class="btn btn-secondary" style="padding:4px 10px;font-size:11px;">
+            <i class="fas fa-chevron-left"></i> Prev
+        </button>
+        <span id="step-counter" style="font-size:12px;color:#94a3b8;font-weight:600;">Step 1 / ${steps.length}</span>
+        <button id="step-next" class="btn btn-secondary" style="padding:4px 10px;font-size:11px;">
+            Next <i class="fas fa-chevron-right"></i>
+        </button>
+    `;
+    actionHistoryH2.parentNode.insertBefore(nav, actionHistoryH2.nextElementSibling);
+
+    let currentIdx = 0;
+    const total = steps.length;
+
+    function showStep(i) {
+        steps.forEach((s, idx) => {
+            const wrapper = s.heading.closest('.report-step');
+            if (wrapper) wrapper.style.display = idx === i ? 'block' : 'none';
+        });
+        document.getElementById('step-counter').textContent = `Step ${i + 1} / ${total}`;
+        document.getElementById('step-prev').disabled = i === 0;
+        document.getElementById('step-next').disabled = i === total - 1;
+        currentIdx = i;
+    }
+
+    document.getElementById('step-prev').onclick = () => showStep(Math.max(0, currentIdx - 1));
+    document.getElementById('step-next').onclick = () => showStep(Math.min(total - 1, currentIdx + 1));
+
+    // Keyboard navigation with arrow keys
+    if (window._stepNavKeydown) {
+        document.removeEventListener('keydown', window._stepNavKeydown);
+    }
+    window._stepNavKeydown = function(e) {
+        if (!document.getElementById('tab-reports').classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            showStep(Math.max(0, currentIdx - 1));
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            showStep(Math.min(total - 1, currentIdx + 1));
+        }
+    };
+    document.addEventListener('keydown', window._stepNavKeydown);
+
+    showStep(0);
+}
+
+async function generateReports(btn) {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    btn.disabled  = true;
+    try {
+        const res  = await fetch('/api/generate_reports', { method: 'POST' });
+        const data = await res.json();
+        btn.innerHTML = `<i class="fas fa-check"></i> ${data.count}`;
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 2500);
+        await loadReports();
+        if (document.getElementById('tab-analytics').classList.contains('active')) loadAnalytics();
+    } catch(e) {
+        btn.innerHTML = orig; btn.disabled = false;
+    }
+}
+
+async function uploadReport(btn) {
+    if (!activeReport) return;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:5px"></i>Uploading…';
+    try {
+        const res  = await fetch('/api/upload_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_path: activeReport }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        btn.innerHTML = '<i class="fas fa-check" style="margin-right:5px"></i>Shared';
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 2500);
+        // Refresh analytics so the shared run is reflected there too.
+        if (document.getElementById('tab-analytics').classList.contains('active')) loadAnalytics();
+    } catch(e) {
+        btn.innerHTML = '<i class="fas fa-exclamation-triangle" style="margin-right:5px"></i>Failed';
+        btn.title = String(e.message || e);
+        setTimeout(() => {
+            btn.innerHTML = orig; btn.disabled = false;
+            btn.title = 'Share this report to Supabase so it opens for everyone';
+        }, 3500);
+    }
+}
+
+// ─── Context Window Inspector ────────────────────────────────────
+let _ctxChart = null;
+
+function closeCtxModal() {
+    document.getElementById('ctx-modal').classList.remove('active');
+}
+
+async function openCtxTrace(runDir, scenario, seed, label) {
+    document.getElementById('ctx-modal-title').textContent = 'Context Window Inspector — ' + label;
+    document.getElementById('ctx-modal-body').innerHTML = '<div class="placeholder">Loading context trace…</div>';
+    document.getElementById('ctx-modal').classList.add('active');
+
+    try {
+        const url = `/api/context_trace?run_dir=${encodeURIComponent(runDir)}&scenario=${encodeURIComponent(scenario)}&seed=${encodeURIComponent(seed)}`;
+        const res = await fetch(url);
+        if (res.status === 404) {
+            const err = await res.json().catch(() => ({}));
+            if (err.error === 'no_trace') {
+                document.getElementById('ctx-modal-body').innerHTML = `
+                    <div class="placeholder" style="padding:40px 20px;">
+                        <i class="fas fa-chart-area" style="font-size:32px;display:block;color:#1e293b;margin-bottom:12px;"></i>
+                        No context trace for this run.<br>
+                        <span style="font-size:12px;color:#334155;margin-top:8px;display:block;">
+                            Enable <strong style="color:#64748b;">Record Context Windows</strong> in the Benchmark Runner and re-run.
+                        </span>
+                    </div>`;
+                return;
+            }
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderCtxChart(data, label);
+    } catch (e) {
+        document.getElementById('ctx-modal-body').innerHTML =
+            `<div class="placeholder">Error loading trace: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderCtxChart(data, label) {
+    const calls = data.calls || [];
+    if (!calls.length) {
+        document.getElementById('ctx-modal-body').innerHTML =
+            '<div class="placeholder">Context trace is empty — no LLM calls were recorded.</div>';
+        return;
+    }
+
+    const hasTokens = data.has_token_data;
+
+    // Build chart data series
+    const labels = calls.map(c => 'Call ' + c.call_id);
+
+    const promptSeries = calls.map(c =>
+        hasTokens ? (c.prompt_tokens ?? null) : (c.est_prompt_tokens ?? null));
+    const completionSeries = calls.map(c =>
+        hasTokens ? (c.completion_tokens ?? null) : (c.est_completion_tokens ?? null));
+    const cachedSeries = hasTokens ? calls.map(c => c.cached_tokens ?? null) : [];
+
+    // Detect compaction: prompt tokens drop by >30% from one call to next
+    const compactionCalls = [];
+    for (let i = 1; i < promptSeries.length; i++) {
+        const prev = promptSeries[i - 1];
+        const curr = promptSeries[i];
+        if (prev != null && curr != null && curr < prev * 0.7) {
+            compactionCalls.push(i);
+        }
+    }
+
+    // Summary stats
+    const maxPrompt = Math.max(...promptSeries.filter(v => v != null));
+    const totalCompletion = completionSeries.filter(v => v != null).reduce((a, b) => a + b, 0);
+    const totalCached = cachedSeries.filter(v => v != null).reduce((a, b) => a + b, 0);
+
+    // Build stat cards
+    let statsHtml = `<div class="ctx-stat-bar">
+        <div class="ctx-stat">
+            <div class="val">${calls.length}</div>
+            <div class="lbl">LLM Calls</div>
+        </div>
+        <div class="ctx-stat">
+            <div class="val">${maxPrompt > 0 ? maxPrompt.toLocaleString() : '—'}</div>
+            <div class="lbl">Peak Context ${hasTokens ? 'Tokens' : '(est.)'}</div>
+        </div>
+        <div class="ctx-stat">
+            <div class="val">${totalCompletion > 0 ? totalCompletion.toLocaleString() : '—'}</div>
+            <div class="lbl">Total Completion ${hasTokens ? 'Tokens' : '(est.)'}</div>
+        </div>`;
+    if (hasTokens && totalCached > 0) {
+        const cacheRate = totalCached + totalCompletion > 0
+            ? Math.round(totalCached / (totalCached + totalCompletion + maxPrompt) * 100)
+            : 0;
+        statsHtml += `<div class="ctx-stat">
+            <div class="val" style="color:#eab308;">${totalCached.toLocaleString()}</div>
+            <div class="lbl">Cached Tokens</div>
+        </div>`;
+    }
+    if (compactionCalls.length > 0) {
+        statsHtml += `<div class="ctx-stat">
+            <div class="val" style="color:#f59e0b;">${compactionCalls.length}</div>
+            <div class="lbl">Compaction Events</div>
+        </div>`;
+    }
+    statsHtml += '</div>';
+
+    const noticeHtml = hasTokens
+        ? ''
+        : '<div class="ctx-notice"><i class="fas fa-info-circle"></i> Token counts not found in response JSON — showing estimated values from context file sizes (chars ÷ 4). Run with a Gemini model for exact counts.</div>';
+
+    const compactionLegendHtml = compactionCalls.length > 0
+        ? `<div class="ctx-compaction-legend"><span style="display:inline-block;width:12px;height:12px;background:rgba(234,179,8,0.25);border:1px solid #eab308;border-radius:2px;"></span> Yellow bands = compaction detected (prompt tokens dropped &gt;30%)</div>`
+        : '';
+
+    document.getElementById('ctx-modal-body').innerHTML = `
+        ${statsHtml}
+        ${noticeHtml}
+        <div style="position:relative;height:320px;">
+            <canvas id="ctx-chart-canvas"></canvas>
+        </div>
+        ${compactionLegendHtml}
+    `;
+
+    // Destroy previous chart instance if any
+    if (_ctxChart) { _ctxChart.destroy(); _ctxChart = null; }
+
+    // Background plugin to shade compaction events
+    const compactionPlugin = {
+        id: 'compactionBands',
+        beforeDraw(chart) {
+            if (!compactionCalls.length) return;
+            const { ctx, chartArea, scales } = chart;
+            if (!chartArea) return;
+            ctx.save();
+            compactionCalls.forEach(i => {
+                const x = scales.x.getPixelForTick(i);
+                const xPrev = scales.x.getPixelForTick(i - 1);
+                const bandWidth = Math.max((x - xPrev) * 0.8, 8);
+                ctx.fillStyle = 'rgba(234,179,8,0.08)';
+                ctx.fillRect(x - bandWidth / 2, chartArea.top, bandWidth, chartArea.height);
+                ctx.strokeStyle = 'rgba(234,179,8,0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, chartArea.top);
+                ctx.lineTo(x, chartArea.bottom);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+    };
+
+    const datasets = [
+        {
+            label: hasTokens ? 'Prompt Tokens' : 'Est. Prompt Tokens',
+            data: promptSeries,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59,130,246,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.3,
+        },
+        {
+            label: hasTokens ? 'Completion Tokens' : 'Est. Completion Tokens',
+            data: completionSeries,
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.3,
+        },
+    ];
+
+    if (hasTokens && cachedSeries.some(v => v != null && v > 0)) {
+        datasets.push({
+            label: 'Cached Tokens',
+            data: cachedSeries,
+            borderColor: '#eab308',
+            backgroundColor: 'rgba(234,179,8,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.3,
+            borderDash: [4, 3],
+        });
+    }
+
+    const canvas = document.getElementById('ctx-chart-canvas');
+    _ctxChart = new Chart(canvas, {
+        type: 'line',
+        data: { labels, datasets },
+        plugins: [compactionPlugin],
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 14 }
+                },
+                tooltip: {
+                    backgroundColor: '#0f1522',
+                    borderColor: '#1e2d3d',
+                    borderWidth: 1,
+                    titleColor: '#e2e8f0',
+                    bodyColor: '#94a3b8',
+                    callbacks: {
+                        label(ctx) {
+                            const v = ctx.parsed.y;
+                            if (v == null) return ctx.dataset.label + ': —';
+                            return ctx.dataset.label + ': ' + v.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#475569', font: { size: 10 }, maxRotation: 45 },
+                    grid: { color: 'rgba(30,45,61,0.6)' }
+                },
+                y: {
+                    ticks: {
+                        color: '#475569', font: { size: 10 },
+                        callback: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v
+                    },
+                    grid: { color: 'rgba(30,45,61,0.6)' },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// ─── Stats Bar ───────────────────────────────────────────────────
+function updateStatsBar(data) {
+    const total = data.length;
+    const best = total ? Math.max(...data.map(r => r.score ?? 0)) : 0;
+    const totalCost = data.reduce((s, r) => s + (r.total_cost || 0), 0);
+    const totalTokens = data.reduce((s, r) => s + (r.total_tokens || 0), 0);
+    const completed = data.filter(r => r.completed).length;
+    const scenarios = new Set(data.map(r => r.scenario).filter(Boolean)).size;
+
+    document.getElementById('stat-runs').textContent     = total || '—';
+    document.getElementById('stat-best').textContent     = best > 0 ? (best * 100).toFixed(1) + '%' : '—';
+    document.getElementById('stat-cost').textContent     = totalCost > 0 ? '$' + totalCost.toFixed(2) : '—';
+    document.getElementById('stat-tokens').textContent   = totalTokens > 1e6 ? (totalTokens / 1e6).toFixed(1) + 'M' : totalTokens > 1e3 ? Math.round(totalTokens / 1e3) + 'k' : (totalTokens || '—');
+    document.getElementById('stat-completed').textContent = total ? completed + ' / ' + total : '—';
+    document.getElementById('stat-scenarios').textContent = scenarios || '—';
+}
+
+// ─── Analytics sub-tabs ───────────────────────────────────────────
+function switchAnalyticsSubtab(name) {
+    document.getElementById('analytics-table-view').style.display = name === 'table' ? 'block' : 'none';
+    document.getElementById('analytics-heatmap-view').style.display = name === 'heatmap' ? 'flex' : 'none';
+    document.getElementById('analytics-filters').style.display = name === 'table' ? 'flex' : 'none';
+    document.getElementById('subtab-table').classList.toggle('active', name === 'table');
+    document.getElementById('subtab-heatmap').classList.toggle('active', name === 'heatmap');
+    if (name === 'heatmap') renderHeatmap();
+}
+
+// ─── Heatmap ─────────────────────────────────────────────────────
+function renderHeatmap() {
+    const el = document.getElementById('analytics-heatmap');
+    if (!analyticsData.length) {
+        el.innerHTML = '<div class="placeholder">No data yet. Run some benchmarks first.</div>';
+        return;
+    }
+    const scenarios = [...new Set(analyticsData.map(r => r.scenario))].filter(Boolean).sort();
+    const models    = [...new Set(analyticsData.map(r => r.model || '?'))].filter(Boolean).sort();
+
+    const grid = {};
+    analyticsData.forEach(r => {
+        const s = r.scenario; const m = r.model || '?';
+        if (!grid[s]) grid[s] = {};
+        if (grid[s][m] === undefined || (r.score ?? -1) > grid[s][m]) grid[s][m] = r.score;
+    });
+
+    let html = '<table class="heatmap-table"><thead><tr><th class="row-th">Scenario \\ Model</th>';
+    models.forEach(m => { html += `<th title="${escapeHtml(m)}">${escapeHtml(m.split('/').pop().slice(0, 22))}</th>`; });
+    html += '</tr></thead><tbody>';
+
+    scenarios.forEach(s => {
+        html += `<tr><td class="hm-row-label">${escapeHtml(s)}</td>`;
+        models.forEach(m => {
+            const score = grid[s]?.[m];
+            if (score == null) {
+                html += `<td><div class="hm-cell" style="color:#1e293b;">—</div></td>`;
+            } else {
+                const pct = (score * 100).toFixed(0);
+                const bg = score >= 0.8 ? 'rgba(34,197,94,0.18)' : score >= 0.5 ? 'rgba(234,179,8,0.18)' : 'rgba(239,68,68,0.13)';
+                const fg = score >= 0.8 ? '#22c55e' : score >= 0.5 ? '#eab308' : '#ef4444';
+                html += `<td><div class="hm-cell" style="background:${bg};color:${fg};">${pct}%</div></td>`;
+            }
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+}
+
+// ─── Filtered CSV export ──────────────────────────────────────────
+function exportFilteredCSV() {
+    const data = getFilteredData();
+    if (!data.length) { alert('No data to export with current filters.'); return; }
+    const cols = ['run_name','date','scenario','difficulty','seed','model','agent','architecture',
+                  'score','completed','steps','time_sec','prompt_tokens','completion_tokens',
+                  'total_cost','note','gating','compact_steps','compact_tokens'];
+    const rows = [cols.join(',')];
+    data.forEach(r => {
+        rows.push(cols.map(k => {
+            let v = r[k] ?? '';
+            if (k === 'score' && v !== '') v = (v * 100).toFixed(1) + '%';
+            const s = String(v);
+            return (s.includes(',') || s.includes('"') || s.includes('\n'))
+                ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(','));
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+    a.download = 'benchmark_filtered.csv'; a.click();
+}
+
+// ─── Column visibility ────────────────────────────────────────────
+const _DEFAULT_COLS = ['_num','run_name','date','scenario','difficulty','model','score',
+                       'completed','steps','time_sec','prompt_tokens','completion_tokens','total_cost','compact','note'];
+
+const _ALL_COL_DEFS = [
+    {key:'_num',label:'#'}, {key:'run_name',label:'Run'}, {key:'date',label:'Date'},
+    {key:'scenario',label:'Scenario'}, {key:'difficulty',label:'Difficulty'},
+    {key:'model',label:'Model'}, {key:'agent',label:'Agent'},
+    {key:'architecture',label:'Architecture'}, {key:'score',label:'Score'},
+    {key:'completed',label:'Done'}, {key:'seed',label:'Seed'},
+    {key:'steps',label:'Steps'}, {key:'time_sec',label:'Time (s)'},
+    {key:'prompt_tokens',label:'In Tokens'}, {key:'completion_tokens',label:'Out Tokens'},
+    {key:'total_cost',label:'Cost'}, {key:'gating',label:'Gate'},
+    {key:'compact',label:'Compact'}, {key:'note',label:'Note'}, {key:'git',label:'Git'},
+];
+
+function initColVisibility() {
+    const stored = localStorage.getItem('dw_visible_cols');
+    analyticsVisibleCols = stored ? JSON.parse(stored) : _DEFAULT_COLS;
+    renderColDropdown();
+}
+
+function renderColDropdown() {
+    const dd = document.getElementById('col-toggle-dropdown');
+    dd.innerHTML = _ALL_COL_DEFS.map(c => `
+        <label>
+            <input type="checkbox" ${analyticsVisibleCols.includes(c.key) ? 'checked' : ''}
+                   onchange="toggleCol('${c.key}',this.checked)">
+            ${c.label}
+        </label>`).join('');
+}
+
+function toggleCol(key, visible) {
+    if (visible) { if (!analyticsVisibleCols.includes(key)) analyticsVisibleCols.push(key); }
+    else { analyticsVisibleCols = analyticsVisibleCols.filter(k => k !== key); }
+    localStorage.setItem('dw_visible_cols', JSON.stringify(analyticsVisibleCols));
+    renderAnalyticsTable();
+}
+
+function toggleColDropdown(e) {
+    e.stopPropagation();
+    document.getElementById('col-toggle-dropdown').classList.toggle('open');
+}
+
+document.addEventListener('click', () => {
+    document.getElementById('col-toggle-dropdown')?.classList.remove('open');
+});
+
+// ─── Presets ─────────────────────────────────────────────────────
+function refreshPresets() {
+    const sel = document.getElementById('preset-select');
+    const presets = JSON.parse(localStorage.getItem('dw_presets') || '{}');
+    sel.innerHTML = '<option value="">-- load preset --</option>';
+    Object.keys(presets).sort().forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name; opt.textContent = name;
+        sel.appendChild(opt);
+    });
+}
+
+function savePreset() {
+    const name = prompt('Preset name:');
+    if (!name || !name.trim()) return;
+    const presets = JSON.parse(localStorage.getItem('dw_presets') || '{}');
+    presets[name.trim()] = getFormState();
+    localStorage.setItem('dw_presets', JSON.stringify(presets));
+    refreshPresets();
+    document.getElementById('preset-select').value = name.trim();
+}
+
+function loadPreset() {
+    const name = document.getElementById('preset-select').value;
+    if (!name) return;
+    const presets = JSON.parse(localStorage.getItem('dw_presets') || '{}');
+    if (presets[name]) setFormState(presets[name]);
+}
+
+function deletePreset() {
+    const name = document.getElementById('preset-select').value;
+    if (!name || !confirm(`Delete preset "${name}"?`)) return;
+    const presets = JSON.parse(localStorage.getItem('dw_presets') || '{}');
+    delete presets[name];
+    localStorage.setItem('dw_presets', JSON.stringify(presets));
+    refreshPresets();
+}
+
+function getFormState() {
+    return {
+        scenario:        document.getElementById('scenario').value,
+        difficulty:      document.getElementById('difficulty').value,
+        seed:            document.getElementById('seed').value,
+        model:           document.getElementById('model-select').value,
+        modelCustom:     document.getElementById('model-custom').value,
+        modelCustomCheck:document.getElementById('model-custom-check').checked,
+        agent:           document.getElementById('agent-config').value,
+        architecture:    document.getElementById('architecture').value,
+        numSteps:        document.getElementById('num-steps').value,
+        compactSteps:    document.getElementById('compact-after-steps').value,
+        compactTokens:   document.getElementById('compact-after-tokens').value,
+        useGate:         document.getElementById('use-gate-config').checked,
+        traceContext:    document.getElementById('trace-context').checked,
+        includeObs:      document.getElementById('include-observation-json').checked,
+        note:            document.getElementById('run-note').value,
+        useKg:           document.getElementById('toolset-knowledge-graph').checked,
+        kgAutoWrite:     document.getElementById('kg-auto-write').checked,
+        kgKeepExisting:  document.getElementById('kg-keep-existing').checked,
+    };
+}
+
+function setFormState(s) {
+    if (s.architecture !== undefined) { document.getElementById('architecture').value = s.architecture; toggleAgentConfig(); }
+    if (s.agent        !== undefined)   document.getElementById('agent-config').value = s.agent;
+    if (s.scenario     !== undefined)   document.getElementById('scenario').value = s.scenario;
+    if (s.difficulty   !== undefined)   document.getElementById('difficulty').value = s.difficulty;
+    if (s.seed         !== undefined)   document.getElementById('seed').value = s.seed;
+    if (s.model        !== undefined)   document.getElementById('model-select').value = s.model;
+    if (s.modelCustom  !== undefined)   document.getElementById('model-custom').value = s.modelCustom;
+    if (s.modelCustomCheck !== undefined) { document.getElementById('model-custom-check').checked = s.modelCustomCheck; toggleModelInput(); }
+    if (s.numSteps     !== undefined)   document.getElementById('num-steps').value = s.numSteps;
+    if (s.compactSteps !== undefined)   document.getElementById('compact-after-steps').value = s.compactSteps;
+    if (s.compactTokens!== undefined)   document.getElementById('compact-after-tokens').value = s.compactTokens;
+    if (s.useGate      !== undefined)   document.getElementById('use-gate-config').checked = s.useGate;
+    if (s.traceContext !== undefined)   document.getElementById('trace-context').checked = s.traceContext;
+    if (s.includeObs   !== undefined)   document.getElementById('include-observation-json').checked = s.includeObs;
+    if (s.note         !== undefined)   document.getElementById('run-note').value = s.note;
+    if (s.useKg        !== undefined) { document.getElementById('toolset-knowledge-graph').checked = s.useKg; toggleKgOptions(); }
+    if (s.kgAutoWrite  !== undefined)   document.getElementById('kg-auto-write').checked = s.kgAutoWrite;
+    if (s.kgKeepExisting !== undefined) document.getElementById('kg-keep-existing').checked = s.kgKeepExisting;
+}
+
+// ─── Quick Re-run ─────────────────────────────────────────────────
+function quickRerun(row) {
+    switchTab('runner');
+    setTimeout(() => {
+        setFormState({
+            scenario:     row.scenario,
+            difficulty:   row.difficulty,
+            seed:         row.seed,
+            model:        row.model,
+            agent:        row.agent,
+            architecture: row.architecture,
+            compactSteps: row.compact_steps || '',
+            compactTokens:row.compact_tokens || '',
+            useGate:      row.gating || false,
+            note:         row.note || '',
+        });
+    }, 80);
+}
+
+// ─── Init ────────────────────────────────────────────────────────
+window.onload = () => {
+    setRunnerMode('simple');
+    loadConfigs();
+    loadSimpleScripts();
+    loadModels();
+    loadKgEncoders();
+    loadAnalytics();
+    initColVisibility();
+    refreshPresets();
+    loadResumableRuns();
+    if (Notification.permission === 'default') Notification.requestPermission();
+};
+</script>
+
+<!-- Context Trace Modal -->
+<div id="ctx-modal" class="modal-overlay" onclick="if(event.target===this)closeCtxModal()">
+    <div class="modal-box">
+        <div id="ctx-modal-header">
+            <h3 id="ctx-modal-title">Context Window Inspector</h3>
+            <button onclick="closeCtxModal()" style="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;line-height:1;">×</button>
+        </div>
+        <div id="ctx-modal-body">
+            <div class="placeholder">Loading…</div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="modal-overlay" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="modal-box">
+        <h3><i class="fas fa-exclamation-triangle" style="color:#f59e0b;margin-right:8px"></i>Delete Run</h3>
+        <p>Are you sure you want to delete <strong id="delete-modal-name" style="color:#e2e8f0"></strong>?<br>This will permanently remove the run directory and all its data.</p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="confirmDeleteRun()"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

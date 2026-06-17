@@ -1,0 +1,21 @@
+name: plant_nutrients_baseline
+architecture: plant_nutrients_single
+additional_tools_lookup: [discovery_world]
+kg_encoder: default
+gate_config: experiments/dw_test/example_gate_config.json
+num_steps: 100
+max_llm_calls_per_run: 700 # total LLM call budget per run
+max_llm_calls_per_invocation: 20  # LLM call budget per invocation; loop re-invokes until num_steps, max_llm_calls or task done
+llm_timeout_sec: 61 # timeout in seconds per LLM call, set to 61 for now due to the current 1 minutes api-limit-reset
+invocation_timeout_sec: 900  # seconds per invocation (10 LLM calls × ~40s/call ≈ 400s for 397B models)
+max_retries_per_call: 2 # number of retries for an LLM call in case of failure (e.g. timeout)
+compact_after_steps: 30
+compact_after_tokens: 30000
+include_convers_history: True # if Fasle: only current-turn related context (including function calls/responses and CoT of this turn)
+export_video: false
+scenarios:
+  - name: Plant Nutrients
+    difficulty: Normal
+    seeds: [0]
+    num_user_agents: 1
+output_dir: outputs/benchmarks/

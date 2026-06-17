@@ -1,0 +1,30 @@
+name: autonomous_tutorial
+architecture: autonomous
+additional_tools_lookup: [discovery_world]
+kg_encoder: default
+# General gate: allows ALL world actions (USE/READ/PUT/...) so the SAME agent
+# can solve any scenario, while keeping observation gating for token efficiency.
+gate_config: configs/gates/general_gate_config.json
+
+# Autonomous exploration needs more headroom than the guided run (~24 ideal
+# steps). Steps don't have to be optimal — only correctness matters.
+num_steps: 120
+max_llm_calls_per_run: 600
+max_llm_calls_per_invocation: 10
+llm_timeout_sec: 61
+invocation_timeout_sec: 600
+max_retries_per_call: 2
+
+# Compact tools keep each step small; compact periodically as a safety net so a
+# long exploratory run never overflows the 200k context window.
+compact_after_steps: 20
+compact_after_tokens: 40000
+include_convers_history: True
+
+export_video: true
+scenarios:
+  - name: Tutorial
+    difficulty: Normal
+    seeds: [0]
+    num_user_agents: 1
+output_dir: outputs/benchmarks/

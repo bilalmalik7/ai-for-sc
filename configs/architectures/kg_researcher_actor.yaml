@@ -1,0 +1,6 @@
+name: kg_researcher_actor
+description: Researcher queries the knowledge graph and delegates actions to the actor
+
+root_agent: researcher_agent.yaml
+sub_agents:
+  - actor_agent.yaml

@@ -1,0 +1,31 @@
+{
+    "action_gate": {
+        "filter_mode": 1,
+        "filter_tags": [
+            "TELEPORT_TO_LOCATION",
+            "TELEPORT_TO_OBJECT",
+            "ROTATE_DIRECTION",
+            "MOVE_DIRECTION",
+            "OPEN",
+            "PICKUP",
+            "TALK",
+            "CHOOSE_DIALOG_OPTION",
+            "PUT",
+            "ACTIVATE"
+        ],
+        "allow_teleport": true,
+        "allow_free_movement": true,
+        "allow_discovery_feed": false,
+        "ignore_inventory_constraints": false,
+        "ignore_location_constraints": false
+    },
+    "observation_gate": {
+        "filter_mode": 0,
+        "filter_tags": ["discoveryFeed", "last_n_actions"],
+        "include_vision": false,
+        "include_errors": true,
+        "include_ui": true,
+        "max_distance_nearby_objects": 3,
+        "max_n_last_actions": 3
+    }
+}

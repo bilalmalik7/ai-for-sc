@@ -1,0 +1,4 @@
+name: plant_nutrients_single
+description: Single agent optimized for the Plant Nutrients scenario
+
+root_agent: plant_nutrients_agent.yaml
